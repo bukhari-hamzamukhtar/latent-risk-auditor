@@ -1083,7 +1083,8 @@ def main():
     if TEAM_MODE:
         import persist                       # the shared copy keeps the team's work across restarts
         persist.start()
-        app.add_event_handler("shutdown", persist.final)
+        import atexit                        # a clean stop (uvicorn handles SIGTERM) saves the last changes
+        atexit.register(persist.final)
     if not PUBLIC_MODE:
         jobs.kick()                  # a job left running by a closed server is marked interrupted; the queue moves on
     url = "http://%s:%d/" % ("127.0.0.1" if a.host in ("0.0.0.0", "127.0.0.1") else a.host, a.port)

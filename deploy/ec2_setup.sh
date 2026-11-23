@@ -18,6 +18,8 @@ BUNDLE=${BUNDLE_REPO:-bukhari-hamzamukhtar/lra-bundle}
 IP=$(curl -s --max-time 5 https://checkip.amazonaws.com || hostname -I | awk '{print $1}')
 HOSTNAME_SSLIP="$(echo "$IP" | tr . -).sslip.io"
 
+sudo timedatectl set-timezone Asia/Karachi    # verdict times in the team's own clock
+
 echo "== 1. swap"
 if ! swapon --show | grep -q /swapfile; then
   sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile >/dev/null && sudo swapon /swapfile
@@ -32,7 +34,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-
 "$VENV/bin/pip" install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
 "$VENV/bin/pip" install -q "numpy>=2.0" "scipy>=1.13" "pandas>=2.2" "matplotlib>=3.9" "fastapi>=0.110" "uvicorn>=0.29" \
   "pillow>=10.0" "ultralytics>=8.3" "lap>=0.5.12" "huggingface_hub>=0.30" "google-colab-cli==0.8.0" keyrings.alt kaggle \
-  "scikit-learn>=1.4"
+  "scikit-learn>=1.4" six                   # six: the kaggle 2.2.5 command needs it and does not ask for it
 
 echo "== 3. the logins"
 sudo install -m 600 -o root -g root "$SECRETS/lra.env" /etc/lra.env
