@@ -1,0 +1,300 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{graphicx,booktabs,amsmath,amssymb,xcolor,url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\input{numbers.tex}
+\graphicspath{{../results/figures/}{figures/}}
+
+\title{Latent Risk Auditing: Counterfactual Risk Margins\\for Near Misses in Mixed Traffic}
+\author{Syed Hamza Mukhtar Bukhari \quad Muhammad Hashir Awaiz\\Muhammad Moosa \quad Muhammad Saim\\[2pt]
+Supervisor: Dr. Khurram Jadoon \quad Co-supervisor: Engr. Ahsan Shah\\
+Faculty of Computer Science and Engineering, GIK Institute, Topi, Pakistan}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Road safety is managed from crash records, which in Pakistan are rare, late and under-counted
+by a factor of about five. Cameras already watch many junctions, but every near miss they
+record is discarded because nothing happened. We present the Latent Risk Auditor, a
+neurosymbolic pipeline that turns recorded traffic into an audit of near misses. Perception
+turns video into tracks in metres; a symbolic engine replays each close encounter with one
+small change to one road user, arriving a fraction of a second earlier or later or braking
+later, checks contact between the two footprints in continuous time, and searches by
+bisection for the smallest change that produces a collision. That minimum is the
+\emph{risk margin}, reported in seconds with its evidence. A fixed sweep of up to 120 such
+changes per encounter, steering included, then maps where and when each site came closest to
+crashes. We evaluate on four open
+trajectory datasets: drone video of mopeds and cars in Xuancheng,
+a drone swarm over Athens, pole-camera CCTV of three Dhaka roads and drone video of four Aachen
+junctions. The margin agrees with
+post-encroachment time on crossings (rank correlation \N{RhoMin} to \N{RhoMax}), it is far
+stricter than time-to-collision (\N{FluidTTCuntouch} of the Xuancheng pairs that
+time-to-collision flags cannot be made to touch by any change up to 3\,s), and it adds a small
+class that neither standard measure lists, \N{AllNeither} of near misses, \N{AllBrakedShare} of them road
+users who braked just in time. On pole-camera data, data-quality gates are essential: only
+\N{DhakaResolvablePct} of replayed Dhaka encounters can be measured at all. We also report three
+negative results: speed changes inflate near-miss counts, extreme value theory gives no
+usable crash estimate from these margins, and a car-following model fitted to ordinary driving
+cannot decide whether a reacting follower would have avoided the collision.
+\end{abstract}
+
+\section{Introduction}
+The World Health Organization estimates about 28,000 road deaths in Pakistan in 2021, roughly
+five times the national record~\cite{ato2025}. Safety engineering has long used near misses,
+which far outnumber crashes, as earlier and richer evidence, and the cameras to observe them
+already exist: Lahore alone has more than 8,000 Safe City cameras~\cite{psca}. In practice,
+near misses are measured with surrogate safety measures such as time-to-collision
+(TTC)~\cite{hayward1972} and post-encroachment time (PET), which extrapolate straight-line motion
+from one instant~\cite{westhofen2023}. These measures are blind to the most instructive near
+misses, the ones that were avoided because someone reacted, and they return a number without
+an explanation.
+
+Counterfactual reasoning in video has matured on synthetic benchmarks such as
+CLEVRER~\cite{yi2020clevrer}, where systems answer ``what would have happened if'' by combining
+perception with symbolic reasoning and physics~\cite{ding2021vrdp,ishay2024crcg}. We apply the
+same idea to real recorded motion: replay an encounter, change one thing, and find the smallest
+change that turns it into a collision. Our contributions are:
+\begin{itemize}\setlength\itemsep{0pt}
+\item a risk-margin search with continuous-time contact between footprints and an evidence trail
+for every decision;
+\item a per-site audit that replays every encounter under a fixed sweep of what-ifs and ranks the
+places and 2-second moments that came closest to crashes, in a local application where an
+inspector watches recordings as camera feeds and tries any what-if;
+\item data-quality gates and a kinematic state module that make pole-camera tracks usable;
+\item an evaluation on four datasets against TTC and PET, a check of the baselines against
+conflicts labelled by other authors on two of them, a car-following model fitted per city with a
+transfer test, and a hand review of random flagged events;
+\item three documented negative results that should save others time.
+\end{itemize}
+
+\section{Related work}
+\textbf{Surrogate safety measures.} TTC~\cite{hayward1972}, PET, DRAC and their tools are the
+standard in traffic safety; two-dimensional TTC between oriented rectangles~\cite{jiao2023ttc} is
+the variant we use as a baseline. A review of criticality metrics for automated
+driving~\cite{westhofen2023} lists their assumptions; most extrapolate from one instant.
+Probabilistic formulations treat conflict as uncertain~\cite{jiao2024unified}, and extreme value
+theory (EVT) extrapolates from conflicts to crash frequency~\cite{evt2025}.
+\textbf{Counterfactual and adversarial scenarios.} CLEVRER-style systems answer what-if questions
+against an answer key~\cite{yi2020clevrer,ding2021vrdp,ishay2024crcg}. Adaptive stress
+testing~\cite{lee2020ast} and gradient-based scenario generation through a kinematic bicycle
+model~\cite{hanselmann2022king} search for failures inside simulators. None of these takes real
+recorded motion and returns the smallest change that would have made it a crash.
+
+\section{Method}
+\textbf{Tracks and kinematic state.} Every source is converted into one track format: per road
+user and frame, position, velocity, heading, a rectangular footprint and a class. Positions are
+smoothed with a constant-velocity Kalman filter and a Rauch-Tung-Striebel
+smoother~\cite{rts1965}. Heading follows the direction of travel but turns no faster than
+$v/R_{\min}$, the kinematic bicycle model's limit for the class's tightest turn; without this,
+the tracked point of a slow bus that jumps as its box changes swings a 9\,m footprint into the
+next lane. For video, a pretrained YOLO detector, ByteTrack~\cite{zhang2022bytetrack} and a
+homography produce the tracks.
+
+\textbf{Conflict scan.} For every frame and every pair within 30\,m, at least one moving, we
+compute two-dimensional TTC and the true gap between rectangles, keep pairs whose TTC falls to
+4\,s or whose gap falls to 3\,m, and compute PET on a 50\,Hz occupancy grid.
+
+\textbf{Counterfactual replay and contact.} For a pair, one road user is replayed under one
+change while the other does exactly what it did: \emph{timing}, the same path and speed profile
+shifted in time; \emph{braking}, the braking it really did, started later; \emph{speed}, the
+same path covered faster or slower from 3\,s before the riskiest moment. Contact is checked
+between the rectangles at five times the frame rate, and between samples by an exact
+two-dimensional TTC over the step, so a grazing touch shorter than a step is not missed.
+
+\textbf{Margin search.} Each change is searched in both directions on a coarse grid and refined
+by bisection to well under a millisecond. The smallest change that produces contact is the risk
+margin. A pair is a \emph{near miss} when arriving at most 0.5\,s earlier or later, or braking at
+most 0.5\,s later, would have caused contact. Speed changes are reported but do not count
+(Section~\ref{sec:neg}).
+
+\textbf{Data-quality gates.} Pairs are set aside, counted and not ranked when their boxes already
+overlap in the recording, when a track runs backwards during the replay (a jump of the tracked
+point), when a road user is tracked for under 2\,s (a fragment), or when they came closer than
+the sensor can resolve: 0.2\,m on drone data and 0.5\,m on pole cameras, where the smoother's
+residual has a 95th percentile of 0.37\,m.
+
+\textbf{Car-following physics.} The Intelligent Driver Model~\cite{treiber2000idm} is fitted
+per city and per class by simulating each follower behind its real leader over 5 to 15\,s
+stretches and matching the gap; earlier stretches fit, later ones score.
+
+\section{Data}
+\begin{table}[t]\centering\footnotesize
+\caption{Datasets and what the margin search found. Overlapping pairs include those left out
+before the replay on the three capped datasets; a fragment is a track shorter than 2\,s.}\label{tab:main}\vspace{3pt}
+\setlength\tabcolsep{2.2pt}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ & Xuancheng & Athens & Dhaka & Aachen\\\midrule
+sensor & drone & drones & CCTV & drone\\
+recordings & \N{FluidRec} & \N{AthensRec} & \N{DhakaRec} & \N{AachenRec}\\
+hours & \N{FluidHours} & \N{AthensHours} & \N{DhakaHours} & \N{AachenHours}\\
+encounters & \N{FluidFound} & \N{AthensFound} & \N{DhakaFound} & \N{AachenFound}\\
+replayed & \N{FluidReplayed} & \N{AthensReplayed} & \N{DhakaReplayed} & \N{AachenReplayed}\\
+set aside: overlap & \N{FluidOverlap} & \N{AthensOverlap} & \N{DhakaOverlap} & \N{AachenOverlap}\\
+set aside: reverses & \N{FluidReverse} & \N{AthensReverse} & \N{DhakaReverse} & \N{AachenReverse}\\
+set aside: fragment & \N{FluidFragment} & \N{AthensFragment} & \N{DhakaFragment} & \N{AachenFragment}\\
+too close to call & \N{FluidClose} & \N{AthensClose} & \N{DhakaClose} & \N{AachenClose}\\
+resolvable & \N{FluidResolvable} & \N{AthensResolvable} & \N{DhakaResolvable} & \N{AachenResolvable}\\\midrule
+\textbf{near misses} & \textbf{\N{FluidNear}} & \textbf{\N{AthensNear}} & \textbf{\N{DhakaNear}} & \textbf{\N{AachenNear}}\\
+\quad TTC flags & \N{FluidTTC} & \N{AthensTTC} & \N{DhakaTTC} & \N{AachenTTC}\\
+\quad only PET flags & \N{FluidPETonly} & \N{AthensPETonly} & \N{DhakaPETonly} & \N{AachenPETonly}\\
+\quad neither flags & \N{FluidNeither} & \N{AthensNeither} & \N{DhakaNeither} & \N{AachenNeither}\\
+\quad with a two-wheeler & \N{FluidTwo} & \N{AthensTwo} & \N{DhakaTwo} & \N{AachenTwo}\\
+\quad with a three-wheeler & \N{FluidThree} & \N{AthensThree} & \N{DhakaThree} & \N{AachenThree}\\
+$\rho$ with PET, crossings & \N{FluidRho} & \N{AthensRho} & \N{DhakaRho} & \N{AachenRho}\\
+\bottomrule\end{tabular}\end{table}
+FLUID~\cite{fluid2025} is drone video of three signalised junctions in Xuancheng, China, with 14
+recordings (305 minutes), nearly half the road users mopeds, and 855 labelled conflicts.
+pNEUMA~\cite{pneuma2020} is a drone swarm over central Athens with many motorcycles; we use \N{AthensRec}
+flights, five of one drone and one of each of the other nine (\N{AthensMinutes} minutes in all). DhaTraX~\cite{dhatrax2026} is fixed CCTV of three Dhaka roads with rickshaws, CNGs,
+motorcycles and buses; we use \N{DhakaRec} hour-long recordings (\N{DhakaHours} hours of traffic in all). No public trajectory dataset from Pakistan
+exists; DhaTraX is the closest public match, both in traffic and in camera type.
+inD~\cite{bock2020ind} is drone video of four Aachen junctions with cars, trucks, cyclists and
+pedestrians, each with a measured footprint; we use all \N{AachenRec} recordings
+(\N{AachenHours} hours). For Athens, Dhaka and
+Aachen the 4,000 most critical encounters per recording are replayed.
+
+\section{Results}
+\textbf{The baselines are sound.} Our two-dimensional TTC matches FLUID's own at their labelled
+conflicts (median difference 0.09\,s, rank correlation 0.90, conflict type identical in 95.7\%),
+and finds 90.2\% of their conflicts. Applying FLUID's rule to every road user, not only motor
+vehicles, turns 855 conflicts into 5,101, two thirds involving a moped or motorcycle. FLUID's
+authors also labelled \N{AachenLabTotal} conflicts on inD: on the \N{AachenLabN} in our recordings
+our TTC is within 0.2\,s of theirs for \N{AachenLabTTC} (rank correlation \N{AachenLabRho}), the
+type agrees for \N{AachenLabType}, and of those past the gates \N{AachenLabNear} are near misses
+(AUC \N{AachenLabAUC} against other motor-vehicle encounters).
+
+\textbf{The margin agrees with PET where it should.} On crossings, where PET is well defined,
+the timing margin and PET rank encounters very similarly (rank correlation \N{RhoMin} to
+\N{RhoMax}, Table~\ref{tab:main}; on
+Xuancheng the margin is \N{FluidRatio} of PET over \N{FluidRhoN} crossings). Of FLUID's
+labelled conflicts, \N{LabOne} are within a 1\,s timing change of a collision (median
+\N{LabMedian}\,s).
+
+\textbf{It is far stricter than TTC.} Of the \N{FluidTTCpairs} Xuancheng pairs whose TTC fell to
+2\,s, \N{FluidTTCuntouch} cannot be made to touch by any timing or braking change of up to 3\,s
+(\N{AthensTTCuntouch} in Athens, \N{DhakaTTCuntouch} in Dhaka, \N{AachenTTCuntouch} in Aachen): straight-line extrapolation said
+they were on a collision course, but their real paths never meet. Only \N{TTCnearMin} to
+\N{TTCnearMax} of TTC's list are near misses.
+
+\textbf{It adds what neither baseline lists.} \N{AllNeither} of near misses are flagged by neither TTC
+(at most 2\,s) nor PET (at most 1\,s): \N{FluidNeitherN} in Xuancheng, \N{AthensNeitherN} in
+Athens, \N{DhakaNeitherN} in Dhaka and \N{AachenNeitherN} in Aachen. Of these, \N{FluidBraked},
+\N{AthensBraked}, \N{DhakaBraked} and \N{AachenBraked} are \emph{braked in time}: braking 0.5\,s
+later would have caused a collision, and because the braking worked, no straight-line measure
+saw them. This is the class the problem statement is about, and only a counterfactual can
+express it. The class is largest in Aachen (\N{AachenNeither}, at most \N{NeitherMaxOthers}
+elsewhere), where traffic yields: typically a road user at \N{AachenNeitherSlow}\,km/h stops just
+short of one passing at \N{AachenNeitherFast}\,km/h.
+
+\textbf{Pole cameras need gates.} On the drone datasets almost all replayed encounters are
+resolvable; on Dhaka's CCTV only \N{DhakaResolvablePct} are. Distance from the camera matters as well: within 40\,m of it \N{DhakaSetAsideNear} of replayed
+encounters are set aside, beyond 40\,m \N{DhakaSetAsideFar}, so one pole camera audits roughly the
+first 40\,m of road well.
+
+\textbf{Physics that transfers.} IDM reproduces following gaps with 2.5 to 5.5\,m error over 5
+to 15\,s, against 9 to 17\,m for a follower that does not react. Dhaka's motorcycles keep a time
+headway of \N{DhakaMotoT}\,s, against \N{AthensMotoT}\,s in Athens and \N{FluidMotoT}\,s for
+Xuancheng's mopeds. Constants pooled over all cities are about as good as each city's own;
+constants from one single other city can fail completely, so a new place needs some of its own
+data.
+
+\textbf{Where and when it nearly happened.} An auditor needs the places and moments, not only a list
+of pairs. Every encounter is therefore also replayed under a fixed sweep of up to 120 what-ifs:
+the pair's timing shifted by 0.1 to 1\,s either way; each road user going 1 to 10\,km/h faster or
+slower, or drifting 0.1 to 1\,m to either side, eased in over 2\,s and only as far as its turning
+limit allows; and each one that braked braking 0.1 to 1\,s later. Each what-if that ends in contact
+is kept with its place and moment and weighted by how ordinary the change is (a normal curve of
+0.5\,s for timing and braking, 2.5\,km/h for speed, which matches the timing weight through the
+measured equivalence above, and 0.3\,m for a drift). The weighted sum is a risk score that ranks
+places and moments; it is not a number of crashes.
+Per dataset, \N{EncWithCrashMin} to \N{EncWithCrashMax} of encounters end in contact under at
+least one what-if; speed changes produce \N{ShareSpeedMin} to \N{ShareSpeedMax} of the risk
+score, timing \N{ShareTimingMin} to \N{ShareTimingMax}, drifting \N{ShareSteeringMin} to
+\N{ShareSteeringMax}, and later braking the rest. Figure~\ref{fig:where} shows where the what-ifs of one Xuancheng recording end in
+crashes: the score concentrates in a few squares at the entries to the junction, which is the
+output a traffic engineer would act on.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.9\columnwidth]{where_fluid.png}
+\caption{Where the what-ifs end in crashes, one Xuancheng recording (FLUID FI): each
+\N{FluidMapCell}\,m square is coloured by its risk score, over the recording's traffic in grey.}\label{fig:where}
+\end{figure}
+
+\textbf{Near misses where the police record crashes.} inD gives each recording's map position,
+and Germany publishes every police-recorded injury crash with its coordinates (Unfallatlas~\cite{unfallatlas},
+North Rhine-Westphalia from 2019). On the ground the four Aachen cameras saw, \N{CrashN} injury
+crashes were recorded in \N{CrashYears}. Ranking every 1\,m cell of a junction by its near-miss
+density (smoothed over 4\,m), the crash cells sit at a mean rank of \N{CrashRankNear}, and
+\N{CrashTopNear} of the \N{CrashN} fall in the top quarter, where chance would put \N{CrashTopChance}
+($p=\N{CrashPNear}$). Traffic alone (how many road users pass a cell) does almost as well: mean rank
+\N{CrashRankTraffic}, \N{CrashTopTraffic} in the top quarter ($p=\N{CrashPTraffic}$), and the two
+rankings do not differ ($p=\N{CrashPPaired}$, paired). Near misses point at the places where crashes
+happen, but on this sample they add nothing measurable to where traffic is, which is what the
+simulation-based FHWA study also found for conflicts against volume~\cite{fhwa2008ssam}. The kinds
+can disagree: at Heckstrasse \N{HeckCrashBike} of the crashes involve a cyclist against
+\N{HeckNearBike} of the near misses, because under an hour of video saw few cyclists.
+
+\textbf{A whole scene under a change.} For what-if questions about a whole junction (``every
+motorcycle 5\,km/h slower''), a world model runs the scene again with every road user reacting:
+each keeps its recorded path and timetable, gives way with its city's IDM when a conflict is
+predicted, and may also steer, moving sideways off its path by the smallest step that clears the
+conflict, bounded by the kinematic bicycle model and kept on ground traffic of its kind really used.
+With no change it reproduces the recording exactly. Over two minutes of lane-less Delhi traffic
+with slowed motorcycles it leaves \N{DelSteer} contacts it could not avoid, against \N{DelBrake}
+when road users can only brake and \N{DelNoReact} when nobody reacts; in Xuancheng \N{XcSteer}
+against \N{XcBrake} and \N{XcNoReact}.
+
+\textbf{Hand review.} Of \N{ReviewN} near misses drawn at random (20 from each of the first three datasets), a first pass
+over the drawings judged \N{ReviewReal} plausible close encounters with tracks that look like real
+motion; the rest were doubtful, none a clear artefact. The team's review in the application is
+the number to report.
+
+\section{Negative results}\label{sec:neg}
+\textbf{Speed changes inflate near misses.} A speed change of at most 5\,km/h, held from 3\,s
+before the riskiest moment, had on Xuancheng the effect of arriving about 1\,s early (twice the
+timing line), mostly on slow road users; counting it more than tripled the near misses, and the
+``57\% invisible to TTC'' it produced did not survive a check against PET.
+
+\textbf{EVT gives no usable crash estimate here.} Peaks-over-threshold on the negated margin
+either has a bounded tail ending before zero (with close calls removed) or a degenerate one (with
+them kept, shape near $-1$), giving crash frequencies that are zero or implausibly large, up to
+\N{EvtMax} a year for one drone view, with 90\% intervals that include zero at \N{EvtZeroCI} of
+\N{EvtSites} sites.
+A probabilistic conflict count that keeps uncertain encounters instead of dropping them gives
+\N{FluidExpected}, \N{AthensExpected}, \N{DhakaExpected} and \N{AachenExpected} expected conflicts,
+against \N{FluidNear}, \N{AthensNear}, \N{DhakaNear} and \N{AachenNear} hard-threshold near misses.
+
+\textbf{The fitted car-following model cannot decide a reaction.} Letting the follower of each
+rear-end near miss react through its city's fitted IDM, with a reaction time handled as in the
+Human Driver Model~\cite{treiber2006hdm}, leaves \N{FluidReactHalf} of \N{FluidReactN} Xuancheng
+cases in contact at a 0.5\,s reaction and \N{FluidReactOneHalf} at 1.5\,s. The numbers cannot be
+trusted: in a median \N{FluidReactCapped} of the reacting time IDM asks for more braking than a
+tyre can give, so the braking limit we impose decides the outcome, and in \N{FluidReactWrong} of
+cases the slower driver comes out safer. IDM's gap error over 5 to 15\,s (2.5 to 5\,m) is ten
+times the distances that decide a contact, so the margin keeps its no-reaction definition.
+
+\section{Limitations and ethics}
+The other road user does not react to the change, so a margin measures how close an encounter
+came; it does not predict what would really have happened next. Athens and Dhaka footprints use
+nominal sizes per class. Crash records could be matched only at the four Aachen junctions, and
+\N{CrashN} crashes is a small sample. For new footage the pretrained COCO detector has no class
+for three-wheelers; a detector trained on Indian CCTV (UVH-26~\cite{uvh26}) merged with it finds
+\N{DetFoundComb} of road users in held-out Dhaka photographs~\cite{dhakaai2020} against \N{DetFoundCoco}, and names
+\N{DetCNGuvh} of \N{DetCNGn} motor three-wheelers right where COCO names none, but cycle rickshaws
+remain largely unseen. inD may not be passed
+on, so it is shown only in the local version of the application. The system works on tracks only:
+no faces or number plates reach any output, and results describe places and situations, never a
+verdict on a person.
+
+\section{Conclusion}
+A counterfactual risk margin turns recorded motion into an audit of near misses with an
+explanation attached. It agrees with PET where both apply, it is far more selective than TTC,
+and it isolates the near misses that were avoided by braking, which straight-line measures cannot
+see. On pole-camera data, which is what Pakistani cities have, the quality of the tracks decides
+how much can be measured.
+
+{\footnotesize\bibliographystyle{unsrtnat}\bibliography{refs}}
+\end{document}

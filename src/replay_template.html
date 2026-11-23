@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{--bg:#fcfcfb;--panel:#ffffff;--ink:#1b1b1b;--ink2:#52514e;--grid:#ecebe7;--line:#e4e3df;
+--a:#0072B2;--b:#D55E00;--chg:#009E73;--other:#9a9893;--hit:#c0392b;--accent:#7a1f2b}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--panel:#1f1f1e;--ink:#f0efec;--ink2:#c3c2b7;
+--grid:#2c2c2a;--line:#383835;--a:#56B4E9;--b:#E69F00;--chg:#3fcf9f;--other:#77756f;--hit:#ff6b5e;--accent:#e07a8a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Arial,Helvetica,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px;color:var(--accent)}
+.sub{color:var(--ink2);margin:0 0 14px;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+select{max-width:100%;flex:1 1 320px}
+button{cursor:pointer;min-width:44px}
+input[type=range]{flex:1 1 240px}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.panels{grid-template-columns:1fr}}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}
+.p h2{font-size:14px;margin:2px 4px 6px;color:var(--ink2);font-weight:600}
+canvas{width:100%;height:auto;display:block;border-radius:4px}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--ink2);margin-top:8px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.t{font-variant-numeric:tabular-nums;min-width:120px;color:var(--ink2);font-size:14px}
+</style>
+</head>
+<body><div class="wrap">
+<h1>__TITLE__</h1>
+<p class="sub">Left: what happened. Right: the same moment with one change to one road user, the smallest change that makes the two touch. Seen from above, in metres. Built from tracks only: no video, faces or number plates.</p>
+<div class="bar"><select id="pick" aria-label="near miss"></select></div>
+<div class="bar">
+<button id="play" aria-label="play or pause">Play</button>
+<input id="time" type="range" min="0" max="1" step="1" value="0" aria-label="time">
+<span class="t" id="clock">t = 0.0 s</span>
+<select id="speed" aria-label="playback speed" style="flex:0 0 auto"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select>
+</div>
+<div class="panels">
+<div class="p"><h2>What happened</h2><canvas id="real" width="560" height="420"></canvas></div>
+<div class="p"><h2>The smallest change that makes it a collision</h2><canvas id="cf" width="560" height="420"></canvas></div>
+</div>
+<div class="info" id="info"></div>
+<div class="key">
+<span><i class="sw" style="background:var(--a)"></i>road user A</span>
+<span><i class="sw" style="background:var(--b)"></i>road user B</span>
+<span><i class="sw" style="background:var(--chg)"></i>the changed road user</span>
+<span><i class="sw" style="background:var(--other)"></i>everyone else nearby</span>
+<span><i class="sw" style="background:var(--hit)"></i>contact</span>
+</div>
+</div>
+<script>
+const S = __DATA__;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pick = document.getElementById("pick"), slider = document.getElementById("time"),
+      clock = document.getElementById("clock"), btn = document.getElementById("play"),
+      speed = document.getElementById("speed"), info = document.getElementById("info");
+S.forEach((s, i) => { const o = document.createElement("option"); o.value = i;
+  o.textContent = (i + 1) + ". " + s.title + "  (" + s.change + ")"; pick.appendChild(o); });
+let cur = 0, k = 0, playing = false, last = 0, acc = 0, U = 1;
+
+function view(s) {            // a square window around the pair, the same in both panels
+  let xs = [], ys = [];
+  s.agents.filter(a => a.role).forEach(a => a.x.forEach((v, i) => {
+    const t = s.t0 + i / s.hz;                       // frame on the encounter itself, 1.5 s either side
+    if (v !== null && Math.abs(t) <= 1.0) { xs.push(v); ys.push(a.y[i]); } }));
+  const span = Math.max(10, Math.min(35, 1.3 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))));
+  return {cx: s.centre[0], cy: s.centre[1], span};
+}
+function box(g, T, x, y, h, L, W, fill, stroke, alpha) {
+  const c = Math.cos(h), sn = Math.sin(h), pts = [[L/2, W/2], [L/2, -W/2], [-L/2, -W/2], [-L/2, W/2]]
+    .map(([u, v]) => T(x + u * c - v * sn, y + u * sn + v * c));
+  g.globalAlpha = alpha; g.beginPath(); g.moveTo(...pts[0]); pts.slice(1).forEach(p => g.lineTo(...p)); g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.5 * U; g.stroke(); }
+  g.globalAlpha = 1;
+}
+function trail(g, T, a, upto, col) {
+  g.strokeStyle = col; g.lineWidth = 1.5 * U; g.globalAlpha = .55; g.beginPath(); let on = false;
+  for (let i = 0; i <= upto; i++) { const x = a.x[i], y = a.y[i];
+    if (x === null) { on = false; continue; } const p = T(x, y); on ? g.lineTo(...p) : g.moveTo(...p); on = true; }
+  g.stroke(); g.globalAlpha = 1;
+}
+function draw(canvas, s, changed) {
+  const dpr = window.devicePixelRatio || 1, cw = Math.round(canvas.clientWidth * dpr);   // sharp on any screen
+  if (cw && canvas.width !== cw) { canvas.width = cw; canvas.height = Math.round(cw * 0.75); }
+  const g = canvas.getContext("2d"), w = canvas.width, h = canvas.height, v = view(s);
+  g.setTransform(1, 0, 0, 1, 0, 0); U = dpr;
+  const sc = Math.min(w, h) / v.span, T = (x, y) => [w / 2 + (x - v.cx) * sc, h / 2 - (y - v.cy) * sc];
+  g.fillStyle = css("--panel"); g.fillRect(0, 0, w, h);
+  g.strokeStyle = css("--grid"); g.lineWidth = 1;
+  const step = 5, x0 = Math.floor((v.cx - v.span) / step) * step, y0 = Math.floor((v.cy - v.span) / step) * step;
+  for (let x = x0; x < v.cx + v.span; x += step) { const [px] = T(x, 0); g.beginPath(); g.moveTo(px, 0); g.lineTo(px, h); g.stroke(); }
+  for (let y = y0; y < v.cy + v.span; y += step) { const [, py] = T(0, y); g.beginPath(); g.moveTo(0, py); g.lineTo(w, py); g.stroke(); }
+  const t = s.t0 + k / s.hz, hit = changed && t >= s.contact - 1e-6 && t <= s.contact + 0.6;
+  s.agents.forEach(a => {
+    let A = a, col = a.role === "A" ? css("--a") : a.role === "B" ? css("--b") : css("--other");
+    const isChanged = changed && a.role === s.changed.role;
+    if (isChanged) { A = s.changed; trail(g, T, a, a.x.length - 1, col); col = css("--chg"); }  // recorded path stays as a faint guide
+    if (a.role) trail(g, T, A, k, col);
+    if (A.x[k] === null) return;
+    box(g, T, A.x[k], A.y[k], A.h[k], a.L, a.W, col, hit && a.role ? css("--hit") : null, a.role ? .85 : .45);
+  });
+  if (hit) { g.fillStyle = css("--hit"); g.font = "bold " + 15 * U + "px Arial"; g.fillText("contact", 12 * U, 22 * U); }
+  g.fillStyle = css("--ink2"); g.font = 12 * U + "px Arial"; g.fillText("5 m grid", w - 62 * U, h - 10 * U);
+}
+function render() {
+  const s = S[cur], t = s.t0 + k / s.hz;
+  slider.value = k;
+  clock.textContent = "t = " + (t >= 0 ? "+" : "") + t.toFixed(1) + " s";
+  draw(document.getElementById("real"), s, false);
+  draw(document.getElementById("cf"), s, true);
+}
+function load(i) {
+  cur = i; k = 0; const s = S[i]; slider.max = s.agents[0].x.length - 1;
+  const ttc = s.ttc === null ? "never fell to 4 s" : s.ttc.toFixed(2) + " s", pet = s.pet === null ? "none" : s.pet.toFixed(2) + " s";
+  const by = {TTC: "TTC flags it", PET: "only PET flags it", neither: "neither TTC nor PET flags it", unknown: "TTC does not flag it"}[s.seen];
+  info.innerHTML = "<b>" + s.title + "</b><br>A collision if: <b>" + s.change + "</b>. Contact would come " +
+    (s.contact >= 0 ? s.contact.toFixed(1) + " s after" : (-s.contact).toFixed(1) + " s before") + " the riskiest moment (t = 0)." +
+    "<br>Closest they really came: " + s.gap.toFixed(2) + " m. Minimum TTC: " + ttc + ". PET: " + pet + ". " + by + "." +
+    "<br><span style='color:var(--ink2)'>Assumption: the changed road user " + s.assume + ".</span>";
+  render();
+}
+function tick(ts) {
+  if (playing) { const s = S[cur]; acc += (ts - last) / 1000 * parseFloat(speed.value) * s.hz;
+    while (acc >= 1) { acc -= 1; k++; if (k >= s.agents[0].x.length) { k = s.agents[0].x.length - 1; playing = false; btn.textContent = "Play"; } }
+    render(); }
+  last = ts; requestAnimationFrame(tick);
+}
+pick.onchange = () => load(+pick.value);
+slider.oninput = () => { k = +slider.value; render(); };
+btn.onclick = () => { if (!playing && k >= S[cur].agents[0].x.length - 1) k = 0; playing = !playing; btn.textContent = playing ? "Pause" : "Play"; };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+if (S.length) { load(0); requestAnimationFrame(tick); } else { info.textContent = "No near misses at this site."; }
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+numpy>=2.0
+scipy>=1.13
+pandas>=2.2
+matplotlib>=3.9
+# the web app (webapp/server.py)
+fastapi>=0.110
+uvicorn>=0.29
+pillow>=10.0
+# only for the perception step on video (BO-1); the rest runs without them
+ultralytics>=8.3
+opencv-python>=4.9

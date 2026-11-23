@@ -1,0 +1,28 @@
+# Data and results are large, and some datasets' licences forbid passing them on (inD).
+# The team's shared copy gets them from its private store (deploy/README.md).
+data/
+results/
+weights/
+*.pt
+*.pth
+*.onnx
+
+# generated or private
+__pycache__/
+*.pyc
+*.log
+.cache/
+.state_download/
+gpu/kaggle/
+remote/
+docs/CONTEXT_DIGEST.md
+docs/team_notes.html
+
+# LaTeX leftovers
+*.aux
+*.fdb_latexmk
+*.fls
+*.out
+*.blg
+*.synctex.gz
+*.toc

@@ -1,0 +1,169 @@
+\begin{thebibliography}{24}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[{Asian Transport Observatory}(2025)]{ato2025}
+{Asian Transport Observatory}.
+\newblock Pakistan road safety profile 2025.
+\newblock
+  \url{https://asiantransportobservatory.org/analytical-outputs/roadsafetyprofiles/pakistan-road-safety-profile-2025/},
+  2025.
+
+\bibitem[{Punjab Safe Cities Authority}()]{psca}
+{Punjab Safe Cities Authority}.
+\newblock About us.
+\newblock \url{https://psca.gop.pk/about-us/}.
+
+\bibitem[Hayward(1972)]{hayward1972}
+J.~C. Hayward.
+\newblock Near-miss determination through use of a scale of danger.
+\newblock \emph{Highway Research Record}, 384, 1972.
+
+\bibitem[Westhofen et~al.(2023)Westhofen, Neurohr, Koopmann, Butz, Sch{\"u}tt,
+  Utesch, Kramer, Gutenkunst, and B{\"o}de]{westhofen2023}
+L.~Westhofen, C.~Neurohr, T.~Koopmann, M.~Butz, B.~Sch{\"u}tt, F.~Utesch,
+  B.~Kramer, C.~Gutenkunst, and E.~B{\"o}de.
+\newblock Criticality metrics for automated driving: A review and suitability
+  analysis of the state of the art.
+\newblock \emph{Archives of Computational Methods in Engineering}, 30:\penalty0
+  1--35, 2023.
+\newblock \doi{10.1007/s11831-022-09788-7}.
+
+\bibitem[Yi et~al.(2020)Yi, Gan, Li, Kohli, Wu, Torralba, and
+  Tenenbaum]{yi2020clevrer}
+Kexin Yi, Chuang Gan, Yunzhu Li, Pushmeet Kohli, Jiajun Wu, Antonio Torralba,
+  and Joshua~B. Tenenbaum.
+\newblock {CLEVRER}: Collision events for video representation and reasoning.
+\newblock In \emph{ICLR}, 2020.
+
+\bibitem[Ding et~al.(2021)Ding, Chen, Du, Luo, Tenenbaum, and
+  Gan]{ding2021vrdp}
+Mingyu Ding, Zhenfang Chen, Tao Du, Ping Luo, Joshua~B. Tenenbaum, and Chuang
+  Gan.
+\newblock Dynamic visual reasoning by learning differentiable physics models
+  from video and language.
+\newblock In \emph{NeurIPS}, 2021.
+
+\bibitem[Ishay et~al.(2024)Ishay, Yang, Lee, Kang, and Lim]{ishay2024crcg}
+Adam Ishay, Zhun Yang, Joohyung Lee, Ilgu Kang, and Dongjae Lim.
+\newblock Think before you simulate: Symbolic reasoning to orchestrate neural
+  computation for counterfactual question answering.
+\newblock In \emph{WACV}, 2024.
+
+\bibitem[Jiao(2023)]{jiao2023ttc}
+Yiru Jiao.
+\newblock A fast calculation of two-dimensional time-to-collision.
+\newblock \url{https://github.com/Yiru-Jiao/Two-Dimensional-Time-To-Collision},
+  2023.
+
+\bibitem[Jiao et~al.(2024)Jiao, Calvert, van Cranenburgh, and van
+  Lint]{jiao2024unified}
+Yiru Jiao, Simeon~C. Calvert, Sander van Cranenburgh, and Hans van Lint.
+\newblock A unified probabilistic approach to traffic conflict detection, 2024.
+
+\bibitem[Anis et~al.(2025)Anis, Zhou, and Lord]{evt2025}
+Mohammad Anis, Yang Zhou, and Dominique Lord.
+\newblock Learning from geometry-aware near misses to real-time {COR}: A
+  corridor-wide grouped random parameters {GEV} framework, 2025.
+
+\bibitem[Lee et~al.(2020)Lee, Mengshoel, Saksena, Gardner, Genin, Silbermann,
+  Owen, and Kochenderfer]{lee2020ast}
+Ritchie Lee, Ole~J. Mengshoel, Anshu Saksena, Ryan Gardner, Daniel Genin,
+  Joshua Silbermann, Michael Owen, and Mykel~J. Kochenderfer.
+\newblock Adaptive stress testing: Finding likely failure events with
+  reinforcement learning.
+\newblock \emph{Journal of Artificial Intelligence Research}, 69:\penalty0
+  1165--1201, 2020.
+
+\bibitem[Hanselmann et~al.(2022)Hanselmann, Renz, Chitta, Bhattacharyya, and
+  Geiger]{hanselmann2022king}
+Niklas Hanselmann, Katrin Renz, Kashyap Chitta, Apratim Bhattacharyya, and
+  Andreas Geiger.
+\newblock {KING}: Generating safety-critical driving scenarios for robust
+  imitation via kinematics gradients.
+\newblock In \emph{ECCV}, 2022.
+
+\bibitem[Rauch et~al.(1965)Rauch, Tung, and Striebel]{rts1965}
+H.~E. Rauch, F.~Tung, and C.~T. Striebel.
+\newblock Maximum likelihood estimates of linear dynamic systems.
+\newblock \emph{AIAA Journal}, 3\penalty0 (8):\penalty0 1445--1450, 1965.
+
+\bibitem[Zhang et~al.(2022)Zhang, Sun, Jiang, Yu, Weng, Yuan, Luo, Liu, and
+  Wang]{zhang2022bytetrack}
+Yifu Zhang, Peize Sun, Yi~Jiang, Dongdong Yu, Fucheng Weng, Zehuan Yuan, Ping
+  Luo, Wenyu Liu, and Xinggang Wang.
+\newblock {ByteTrack}: Multi-object tracking by associating every detection
+  box.
+\newblock In \emph{ECCV}, 2022.
+
+\bibitem[Treiber et~al.(2000)Treiber, Hennecke, and Helbing]{treiber2000idm}
+Martin Treiber, Ansgar Hennecke, and Dirk Helbing.
+\newblock Congested traffic states in empirical observations and microscopic
+  simulations.
+\newblock \emph{Physical Review E}, 62\penalty0 (2):\penalty0 1805--1824, 2000.
+
+\bibitem[Chen et~al.(2025)Chen, Wu, Zheng, Wu, Xu, Tang, He, and
+  Zeng]{fluid2025}
+Y.~Chen, Z.~Wu, G.~Zheng, X.~Wu, L.~Xu, H.~Tang, Z.~He, and H.~Zeng.
+\newblock {FLUID}: A fine-grained lightweight urban signalized-intersection
+  dataset of dense conflict trajectories, 2025.
+
+\bibitem[Barmpounakis and Geroliminis(2020)]{pneuma2020}
+Emmanouil Barmpounakis and Nikolas Geroliminis.
+\newblock On the new era of urban traffic monitoring with massive drone data:
+  The {pNEUMA} large-scale field experiment.
+\newblock \emph{Transportation Research Part C}, 111:\penalty0 50--71, 2020.
+
+\bibitem[Roy(2026)]{dhatrax2026}
+A.~Roy.
+\newblock {DhaTraX}, 2026.
+
+\bibitem[Bock et~al.(2020)Bock, Krajewski, Moers, Runde, Vater, and
+  Eckstein]{bock2020ind}
+Julian Bock, Robert Krajewski, Tobias Moers, Steffen Runde, Lennart Vater, and
+  Lutz Eckstein.
+\newblock The {inD} dataset: A drone dataset of naturalistic road user
+  trajectories at {German} intersections.
+\newblock In \emph{2020 IEEE Intelligent Vehicles Symposium (IV)}, pages
+  1929--1934, 2020.
+\newblock \doi{10.1109/IV47402.2020.9304839}.
+
+\bibitem[{Statistische {\"A}mter des Bundes und der
+  L{\"a}nder}(2026)]{unfallatlas}
+{Statistische {\"A}mter des Bundes und der L{\"a}nder}.
+\newblock Unfallatlas: Unfallorte 2019--2025.
+\newblock
+  \url{https://www.opengeodata.nrw.de/produkte/transport_verkehr/unfallatlas/},
+  2026.
+\newblock Datenlizenz Deutschland Namensnennung 2.0.
+
+\bibitem[Gettman et~al.(2008)Gettman, Pu, Sayed, and Shelby]{fhwa2008ssam}
+Douglas Gettman, Lili Pu, Tarek Sayed, and Steven Shelby.
+\newblock Surrogate safety assessment model and validation: Final report.
+\newblock Technical Report FHWA-HRT-08-051, Federal Highway Administration,
+  2008.
+
+\bibitem[Treiber et~al.(2006)Treiber, Kesting, and Helbing]{treiber2006hdm}
+Martin Treiber, Arne Kesting, and Dirk Helbing.
+\newblock Delays, inaccuracies and anticipation in microscopic traffic models.
+\newblock \emph{Physica A}, 360\penalty0 (1):\penalty0 71--88, 2006.
+\newblock \doi{10.1016/j.physa.2005.05.001}.
+
+\bibitem[Sharma et~al.(2025)Sharma, Mhatre, Gawali, Bokkasam, Kishore,
+  Pattanaik, Rambha, Pinjari, Kovvali, Chakraborty, Rathore, Krishnapuram, and
+  Simmhan]{uvh26}
+Akash Sharma, Chinmay Mhatre, Sankalp Gawali, Ruthvik Bokkasam, Brij Kishore,
+  Vishwajeet Pattanaik, Tarun Rambha, Abdul~R. Pinjari, Vijay Kovvali, Anirban
+  Chakraborty, Punit Rathore, Raghu Krishnapuram, and Yogesh Simmhan.
+\newblock The urban vision hackathon dataset and models: Towards image
+  annotations and accurate vision models for indian traffic, 2025.
+
+\bibitem[Shihavuddin and Rashid(2020)]{dhakaai2020}
+A.~S.~M. Shihavuddin and Mohammad Rifat~Ahmmad Rashid.
+\newblock {DhakaAI}.
+\newblock Harvard Dataverse, 2020.
+
+\end{thebibliography}

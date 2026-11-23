@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label road users</title>
+<style>
+:root { --bg:#f5f6f8; --card:#ffffff; --ink:#1d232b; --muted:#5b6573; --line:#d9dee5; --accent:#2563eb; --guess:#f59e0b; --ok:#16a34a; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#14171c; --card:#1c2027; --ink:#e7eaee; --muted:#9aa4b2; --line:#2e3440; --accent:#60a5fa; --guess:#fbbf24; --ok:#4ade80; }
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin:0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+header { display:flex; align-items:center; gap:16px; padding:10px 18px; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; z-index:5; flex-wrap: wrap }
+h1 { font-size:16px; margin:0; white-space:nowrap }
+.bar { flex:1; min-width:120px; height:8px; background: var(--line); border-radius:4px; overflow:hidden }
+.bar > i { display:block; height:100%; background: var(--accent); width:0; transition: width .2s }
+.stat { color: var(--muted); font-size:13px }
+main { display:grid; grid-template-columns: minmax(320px, 0.85fr) minmax(420px, 1.5fr); gap:16px; padding:12px 18px; align-items:start }
+@media (max-width: 900px) { main { grid-template-columns: 1fr } .left { position: static } }
+.left { display:flex; flex-direction:column; gap:10px; position: sticky; top: 64px }
+.ask { font-size:15px; font-weight:600 }
+.ask small { display:block; font-weight:400; color: var(--muted); font-size:13px; margin-top:2px }
+.crop { background:#0b0d10; border-radius:8px; display:flex; align-items:center; justify-content:center; min-height:260px }
+.crop img { max-width:100%; max-height:44vh; display:block }
+canvas { width:100%; border-radius:8px; background:#0b0d10; display:block }
+canvas.drawing { cursor: crosshair }
+.meta { color: var(--muted); font-size:12px; display:flex; justify-content:space-between; gap:10px }
+.row { display:flex; gap:8px; flex-wrap: wrap; align-items:center }
+button { font: inherit; padding:6px 12px; border-radius:6px; border:1px solid var(--line); background: var(--card); color: var(--ink); cursor:pointer }
+button:hover { border-color: var(--accent) }
+button.primary { background: var(--accent); color:#fff; border-color: var(--accent) }
+button:disabled { opacity:.45; cursor: default }
+.grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap:8px }
+.opt { background: var(--card); border:2px solid var(--line); border-radius:9px; padding:6px; cursor:pointer; display:flex; flex-direction:column; gap:4px; position:relative; transition: border-color .1s, transform .05s }
+.opt:hover { border-color: var(--accent) }
+.opt:active { transform: scale(.98) }
+.opt.guess { border-color: var(--guess); box-shadow: 0 0 0 3px color-mix(in srgb, var(--guess) 30%, transparent) }
+.opt.flash { border-color: var(--ok) }
+.opt .pic { height:70px; border-radius:6px; background: var(--bg); display:flex; align-items:center; justify-content:center; overflow:hidden }
+.opt .pic img { max-width:100%; max-height:70px }
+.opt .pic .none { font-size:12px; color: var(--muted); padding:8px; text-align:center }
+.opt .name { font-weight:600; font-size:13px; display:flex; justify-content:space-between; align-items:flex-start; gap:6px }
+.opt .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align: 1px; border:1px solid rgba(0,0,0,.25) }
+kbd { font: 700 12px ui-monospace, Consolas, monospace; background: var(--ink); color: var(--card); border-radius:4px; padding:1px 6px; text-transform: uppercase }
+.opt .hint { font-size:11px; line-height:1.3; color: var(--muted); min-height: 28px }
+.opt .ex { display:flex; gap:3px; height:30px; align-items:center }
+.opt .ex img { height:30px; border-radius:3px }
+.opt .ex .pin { font-size:11px; color: var(--accent); margin-left:auto; cursor:pointer; background:none; border:0; padding:0 }
+.opt .tag { position:absolute; top:-10px; left:8px; background: var(--guess); color:#000; font-size:11px; font-weight:700; padding:1px 7px; border-radius:9px }
+.opt .count { font-size:11px; color: var(--muted); font-weight:400 }
+.help { color: var(--muted); font-size:12.5px; margin-top:12px; line-height:1.6 }
+.done { padding:40px; text-align:center; font-size:16px }
+.vidwrap { padding: 4px 18px 28px }
+.vidwrap .row { margin-bottom: 8px }
+.vidwrap video { width: 100%; max-height: 72vh; background: #000; border-radius: 8px; display: block }
+.toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background: var(--ink); color: var(--card); padding:8px 14px; border-radius:8px; font-size:13px; opacity:0; transition: opacity .2s; pointer-events:none }
+.toast.show { opacity:.92 }
+</style>
+</head>
+<body>
+<header>
+  <h1>Label road users</h1>
+  <div class="bar" title="boxes named"><i id="bar"></i></div>
+  <span class="stat" id="stat">loading…</span>
+  <button id="undo" title="Backspace">Undo</button>
+</header>
+<main>
+  <section class="left">
+    <div class="ask" id="ask"></div>
+    <div class="crop" id="cropBox"><img id="crop" alt="the road user to name"></div>
+    <canvas id="frame" width="960" height="540"></canvas>
+    <div class="meta"><span id="where"></span><span id="conf"></span></div>
+    <div class="row" id="frameButtons" hidden>
+      <button class="primary" id="next">Nothing missed, next frame (N)</button>
+      <button id="cancel" hidden>Cancel this box (Esc)</button>
+    </div>
+  </section>
+  <section>
+    <div class="grid" id="grid"></div>
+    <div class="help">
+      Keys: the key on each card names the box. <b>Enter</b> keeps the yellow guess. <b>X</b> rejects a box that is not a road user
+      or is badly off. <b>Backspace</b> undoes. A person riding a motorbike, bicycle or rickshaw is a <b>rider</b> (T), not a person on foot.
+      When every box of a frame is named, the whole frame shows: drag a box around any road user that has none, then press its key; <b>N</b> moves on.
+      Every answer is saved the moment you give it, so you can close the page any time and carry on later.
+    </div>
+  </section>
+</main>
+<section class="vidwrap" id="vidwrap" hidden>
+  <div class="row"><b>The video this frame comes from</b><span class="stat" id="vidinfo"></span>
+    <button id="vidjump">Play from just before this frame</button></div>
+  <video id="vid" controls muted preload="metadata"></video>
+</section>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+let item = null, opts = [], byKey = {}, pending = null, drag = null, busy = false, frameImg = new Image(), frameName = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), 1200); }
+
+async function loadOptions() {
+  opts = await api("/api/options");
+  byKey = Object.fromEntries(opts.map((o) => [o.shortcut.toLowerCase(), o]));
+  renderOptions();
+}
+function renderOptions() {
+  const g = $("grid"); g.innerHTML = "";
+  for (const o of opts) {
+    const c = document.createElement("div");
+    c.className = "opt"; c.dataset.key = o.key; c.title = o.hint + (o.ref_source ? "\nPicture: " + o.ref_source : "");
+    const pic = o.ref ? `<img src="${o.ref}" alt="">` : `<div class="none">${o.key === "reject" ? "✕" : "No picture yet. The first one you name becomes it."}</div>`;
+    const ex = o.examples.map((u) => `<img src="${u}" alt="">`).join("");
+    c.innerHTML = `<div class="pic">${pic}</div>
+      <div class="name"><span><span class="dot" style="background:${o.colour}"></span>${o.name} <span class="count">${o.count || ""}</span></span><kbd>${o.shortcut}</kbd></div>
+      <div class="hint">${o.hint}</div>
+      <div class="ex">${ex}${o.examples.length && o.key !== "reject" ? '<button class="pin" title="Use your newest example as this option\'s picture">use as picture</button>' : ""}</div>`;
+    c.addEventListener("click", (e) => { if (e.target.classList.contains("pin")) { e.stopPropagation(); pin(o); } else choose(o.key); });
+    g.appendChild(c);
+  }
+  markGuess();
+}
+function markGuess() {
+  document.querySelectorAll(".opt").forEach((c) => {
+    c.classList.toggle("guess", item && item.kind === "box" && c.dataset.key === item.guess);
+    const t = c.querySelector(".tag"); if (t) t.remove();
+    if (item && item.kind === "box" && c.dataset.key === item.guess) {
+      const s = document.createElement("span"); s.className = "tag"; s.textContent = "detector's guess · Enter"; c.appendChild(s);
+    }
+  });
+}
+async function pin(o) {
+  const ex = o.examples[0]; if (!ex) return;
+  const q = new URL(ex, location.href).searchParams;
+  await api("/api/pin", { label: o.key, frame: q.get("frame"), box: q.get("box").split(",").map(Number) });
+  toast("Picture updated: " + o.name); loadOptions();
+}
+
+async function load(next) {
+  item = next || await api("/api/next");
+  render();
+}
+function render() {
+  const p = item;
+  $("bar").style.width = (100 * p.boxes_done / Math.max(1, p.boxes_total)).toFixed(1) + "%";
+  $("stat").textContent = `${p.boxes_done} of ${p.boxes_total} boxes · ${p.frames_done} of ${p.frames_total} frames · ${p.added} missed boxes added`;
+  $("undo").disabled = !p.can_undo;
+  pending = null; drag = null;
+  if (p.kind === "done") {
+    $("ask").innerHTML = "All frames are done. Thank you!<small>Run <code>python -E -P src/label_tool.py export</code> to make the training set.</small>";
+    $("cropBox").hidden = true; $("frame").hidden = true; $("frameButtons").hidden = true; $("where").textContent = ""; $("conf").textContent = "";
+    markGuess(); return;
+  }
+  $("frame").hidden = false;
+  $("where").textContent = `${p.video.split("/").pop()} · frame ${p.frame_index + 1} of ${p.frames_total}`;
+  if (p.kind === "box") {
+    const onWhat = p.near ? (opts.find((o) => o.key === p.near.label) || { name: p.near.label }).name.split(" (")[0].split(" /")[0].toLowerCase() : "";
+    $("ask").innerHTML = p.near
+      ? `Riding, or on foot? <small>This person (yellow) overlaps the ${onWhat} box (green). Sitting on it: <b>T</b> rider (the yellow guess, Enter). Standing or walking beside it: <b>R</b> person on foot.</small>`
+      : `What is this? <small>Box ${p.in_frame[0]} of ${p.in_frame[1]} in this frame. Press its key, or Enter for the yellow guess.</small>`;
+    $("cropBox").hidden = false; $("frameButtons").hidden = true; $("frame").classList.remove("drawing");
+    $("crop").src = `/img/crop?frame=${encodeURIComponent(p.frame)}&box=${p.box.map((v) => v.toFixed(0)).join(",")}&w=560`
+      + (p.near ? `&ctx=${p.near.box.map((v) => v.toFixed(0)).join(",")}` : "");
+    $("conf").textContent = p.source === "sam3" ? `found by SAM3 (the detector missed it), score ${p.conf.toFixed(2)}`
+                                                : `detector confidence ${p.conf.toFixed(2)}`;
+  } else {
+    $("ask").innerHTML = `Did the detector miss anything here? <small>Drag a box around any road user with no box, then press its key. Press N when nothing is missing.</small>`;
+    $("cropBox").hidden = true; $("frameButtons").hidden = false; $("cancel").hidden = true; $("frame").classList.add("drawing");
+    $("conf").textContent = `${p.boxes.filter((b) => b.label !== "reject").length} road users so far`;
+  }
+  markGuess(); drawFrame(); showVideo();
+}
+// the source video under the page: loads when the video changes, starts 3 s before the frame
+function mmss(t) { t = Math.max(0, t || 0); return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0"); }
+function showVideo() {
+  const p = item, v = $("vid");
+  if (!p || p.kind === "done") { $("vidwrap").hidden = true; return; }
+  $("vidwrap").hidden = false;
+  $("vidinfo").textContent = ` · ${p.video.split("/").pop()} · this frame is at ${mmss(p.time_s)}`;
+  if (v.dataset.video !== p.video) {
+    v.dataset.video = p.video;
+    v.src = "/video/" + encodeURIComponent(p.frame);
+    v.addEventListener("loadedmetadata", () => { v.currentTime = Math.max(0, (item.time_s || 0) - 3); }, { once: true });
+  } else if (Math.abs(v.currentTime - p.time_s) > 6 && v.paused) {
+    v.currentTime = Math.max(0, (p.time_s || 0) - 3);
+  }
+}
+$("vidjump").onclick = () => { const v = $("vid"); v.currentTime = Math.max(0, (item.time_s || 0) - 3); v.play(); };
+function drawFrame() {
+  const p = item;
+  const go = () => {
+    const cv = $("frame"), ctx = cv.getContext("2d");
+    cv.width = p.w; cv.height = p.h;
+    ctx.drawImage(frameImg, 0, 0, p.w, p.h);
+    const lw = Math.max(2, p.w / 400);
+    ctx.font = `${Math.max(14, p.w / 70)}px Segoe UI, sans-serif`;
+    if (p.kind === "box") {
+      ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(0, 0, p.w, p.h);
+      const [x1, y1, x2, y2] = p.box;
+      ctx.drawImage(frameImg, x1, y1, x2 - x1, y2 - y1, x1, y1, x2 - x1, y2 - y1);
+      for (const b of p.others || []) {               // the frame's other boxes, faint, for context
+        if (b.label === "reject") continue;
+        const o = opts.find((q) => q.key === b.label) || { colour: "#999" };
+        ctx.globalAlpha = b.named ? 0.9 : 0.5; ctx.strokeStyle = o.colour; ctx.lineWidth = lw * 0.8;
+        ctx.strokeRect(b.box[0], b.box[1], b.box[2] - b.box[0], b.box[3] - b.box[1]);
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#ffd600"; ctx.lineWidth = lw * 1.6; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    } else {
+      for (const b of p.boxes) {
+        if (b.label === "reject") continue;
+        const o = opts.find((q) => q.key === b.label) || { colour: "#fff", name: b.label };
+        const [x1, y1, x2, y2] = b.box;
+        ctx.strokeStyle = o.colour; ctx.lineWidth = lw; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+        const t = o.name.split(" (")[0].split(" /")[0], tw = ctx.measureText(t).width;
+        ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(x1, Math.max(0, y1 - lw * 9), tw + 8, lw * 9);
+        ctx.fillStyle = o.colour; ctx.fillText(t, x1 + 4, Math.max(lw * 7, y1 - lw * 2));
+      }
+      const r = pending || drag;
+      if (r) { ctx.setLineDash([lw * 3, lw * 2]); ctx.strokeStyle = "#ffd600"; ctx.lineWidth = lw * 1.5; ctx.strokeRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); ctx.setLineDash([]); }
+    }
+  };
+  if (frameName === p.frame && frameImg.complete) go();
+  else { frameName = p.frame; frameImg = new Image(); frameImg.onload = go; frameImg.src = "/img/frame/" + encodeURIComponent(p.frame); }
+}
+
+async function choose(key) {
+  if (busy || !item) return;
+  let body;
+  if (item.kind === "box") body = { frame: item.frame, box_id: item.box_id, box: item.box, label: key };
+  else if (item.kind === "frame" && pending) body = { frame: item.frame, box_id: "new", box: pending, label: key };
+  else { if (item.kind === "frame") toast("Drag a box first, or press N"); return; }
+  busy = true;
+  try {
+    const c = document.querySelector(`.opt[data-key="${key}"]`); if (c) { c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 250); }
+    const next = await api("/api/answer", body);
+    toast((opts.find((o) => o.key === key) || {}).name || key);
+    await load(next); loadOptions();
+  } finally { busy = false; }
+}
+async function frameDone() {
+  if (busy || !item || item.kind !== "frame" || pending) return;
+  busy = true; try { await load(await api("/api/frame_done", { frame: item.frame })); } finally { busy = false; }
+}
+async function undo() {
+  if (busy || !item || !item.can_undo) return;
+  busy = true; try { await load(await api("/api/undo", {})); toast("Undone"); loadOptions(); } finally { busy = false; }
+}
+
+// drawing a missed box on the frame
+function toImg(e) { const cv = $("frame"), r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+$("frame").addEventListener("mousedown", (e) => { if (!item || item.kind !== "frame") return; const [x, y] = toImg(e); drag = [x, y, x, y]; pending = null; drag.start = [x, y]; });
+window.addEventListener("mousemove", (e) => { if (!drag) return; const [x, y] = toImg(e), [sx, sy] = drag.start; const d = [Math.min(sx, x), Math.min(sy, y), Math.max(sx, x), Math.max(sy, y)]; d.start = drag.start; drag = d; drawFrame(); });
+window.addEventListener("mouseup", () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  const W = item.w, H = item.h, b = [Math.max(0, d[0]), Math.max(0, d[1]), Math.min(W, d[2]), Math.min(H, d[3])];
+  if (b[2] - b[0] > 6 && b[3] - b[1] > 6) { pending = b; $("cancel").hidden = false; $("ask").innerHTML = `Now press the key of what you boxed. <small>Esc cancels it.</small>`; }
+  drawFrame();
+});
+$("next").onclick = frameDone;
+$("cancel").onclick = () => { pending = null; $("cancel").hidden = true; render(); };
+$("undo").onclick = undo;
+window.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "backspace") { e.preventDefault(); undo(); return; }
+  if (k === "escape") { pending = null; $("cancel").hidden = true; render(); return; }
+  if (k === "enter" && item && item.kind === "box") { e.preventDefault(); choose(item.guess); return; }
+  if (k === "n" && item && item.kind === "frame" && !pending) { frameDone(); return; }
+  if (byKey[k]) { e.preventDefault(); choose(byKey[k].key); }
+});
+loadOptions().then(() => load());
+</script>
+</body>
+</html>
