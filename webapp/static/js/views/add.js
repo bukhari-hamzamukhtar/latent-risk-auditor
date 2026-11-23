@@ -10,8 +10,7 @@ const PIECE = 8 * 1024 * 1024;
 // the detectors (perception.py --detector) and their speed: frames a second on this laptop's CPU, except
 // gpu, which runs SAM3 on the account's Colab T4 (Kaggle if Colab is busy, this laptop if neither answers)
 const DETECTORS = [["coco", "Standard (fast)"], ["uvh", "South Asian classes (about 3x slower)"],
-  ["yw", "Rickshaws, carts and more (slow)"], ["pk", "Trained on Pakistani video (slow)"],
-  ["gpu", "Most accurate: SAM3 on your Colab GPU"]];
+  ["yw", "Rickshaws, carts and more (slow)"], ["gpu", "Most accurate: SAM3 on your Colab GPU"]];
 const DET_RATE = { coco: 7, uvh: 2.2, yw: 0.8, pk: 0.8, gpu: 0.5 };   // gpu: 1.8 s a frame on a T4
 const DET_SAYS = { uvh: " with South Asian vehicle classes", yw: " with YOLO-World", pk: " with the model trained on Pakistani video" };
 
