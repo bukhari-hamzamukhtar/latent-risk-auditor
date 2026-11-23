@@ -22,7 +22,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STATE_REPO = os.environ.get("STATE_REPO", "")
-TOKEN = os.environ.get("HF_TOKEN", "")
+TOKEN = os.environ.get("HF_WRITE_TOKEN") or os.environ.get("HF_TOKEN", "")   # the server keeps HF_TOKEN read-only
+MANIFEST = os.path.join(ROOT, ".persist_manifest.json")     # what was last saved, kept across restarts
 WATCH = ["results", os.path.join("data", "tracks"), os.path.join("data", "cameras")]   # uploaded videos are left out:
 SKIP = (".tmp", ".pyc", ".part", ".lock", ".incomplete")                              # big, and deleted once tracked
 EVERY, SOON, SETTLE = 240, 60, 10
@@ -117,8 +118,15 @@ def save():
             _seen[rel] = now[rel]
         for rel in gone:
             _seen.pop(rel, None)
+        _write_manifest()
         print("persist: saved %d changed and %d deleted files" % (len(changed), len(gone)), flush=True)
         return len(changed) + len(gone)
+
+
+def _write_manifest():
+    tmp = MANIFEST + ".tmp"
+    json.dump({"seen": _seen, "deleted": sorted(_deleted)}, open(tmp, "w", encoding="utf-8"))
+    os.replace(tmp, MANIFEST)
 
 
 def _loop():
@@ -140,7 +148,13 @@ def start():
         return
     from huggingface_hub import HfApi
     HfApi(token=TOKEN).create_repo(STATE_REPO, repo_type="dataset", private=True, exist_ok=True)
-    _seen.update(_scan())
+    try:                                       # what was saved before this start: anything changed since is saved next
+        m = json.load(open(MANIFEST, encoding="utf-8"))
+        _seen.update({k: tuple(v) for k, v in m["seen"].items()})
+        _deleted.update(m.get("deleted", []))
+    except (OSError, ValueError, KeyError):    # first start on this disk: what is here now is the baseline
+        _seen.update(_scan())
+        _write_manifest()
     threading.Thread(target=_loop, daemon=True, name="persist").start()
     _started = True
     print("persist: saving the team's work to %s" % STATE_REPO, flush=True)

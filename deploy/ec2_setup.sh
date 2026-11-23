@@ -31,7 +31,8 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-
 "$VENV/bin/pip" install -q --upgrade pip
 "$VENV/bin/pip" install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
 "$VENV/bin/pip" install -q "numpy>=2.0" "scipy>=1.13" "pandas>=2.2" "matplotlib>=3.9" "fastapi>=0.110" "uvicorn>=0.29" \
-  "pillow>=10.0" "ultralytics>=8.3" "lap>=0.5.12" "huggingface_hub>=0.30" "google-colab-cli==0.8.0" keyrings.alt kaggle
+  "pillow>=10.0" "ultralytics>=8.3" "lap>=0.5.12" "huggingface_hub>=0.30" "google-colab-cli==0.8.0" keyrings.alt kaggle \
+  "scikit-learn>=1.4"
 
 echo "== 3. the logins"
 sudo install -m 600 -o root -g root "$SECRETS/lra.env" /etc/lra.env
@@ -50,6 +51,8 @@ from huggingface_hub import snapshot_download
 snapshot_download(sys.argv[1], repo_type="dataset", token=os.environ["HF_TOKEN"], local_dir=sys.argv[2])
 print("app and data in", sys.argv[2])
 EOF
+# the team's saved work, when this server is a rebuild (webapp/persist.py)
+sudo bash -c 'set -a; . /etc/lra.env; set +a; cd /home/ubuntu/fyp && sudo -u ubuntu env HF_WRITE_TOKEN="$HF_WRITE_TOKEN" STATE_REPO="$STATE_REPO" /home/ubuntu/venv/bin/python -c "import sys; sys.path.insert(0, \"webapp\"); import persist; print(\"put back\", persist.restore(), \"files of the team work\")"'
 rm -rf "$SECRETS"
 
 echo "== 5. the service"

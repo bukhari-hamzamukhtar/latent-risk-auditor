@@ -249,7 +249,8 @@ export async function render(main, file, a, b, t) {
     const value = current() === v ? null : v;          // pressing the same verdict again clears it
     try {
       await save(value);
-      if (value && qi >= 0 && qi < q.ids.length - 1 && store("autoNext") !== false) setTimeout(() => go(1), 450);
+      if (value && shared) setTimeout(nextShared, 450);
+      else if (value && qi >= 0 && qi < q.ids.length - 1 && store("autoNext") !== false) setTimeout(() => go(1), 450);
     } catch (e) { toast(e.message, "bad"); }
   }
   note.addEventListener("change", () => save(current()).catch((e) => toast(e.message, "bad")));
@@ -258,7 +259,29 @@ export async function render(main, file, a, b, t) {
   const q = queue.get();
   const qi = q.ids.findIndex((x) => { const [f, aa, bb, tt] = x.split("|"); return f === file && +aa === a && +bb === b && Math.abs(+tt - t) < 0.011; });
   const go = (d) => { const j = qi + d; if (qi >= 0 && j >= 0 && j < q.ids.length) location.hash = idToHref(q.ids[j]); };
-  const nav = qi >= 0 ? h("div", { style: { display: "flex", gap: "6px", alignItems: "center" } },
+  // the team's shared review: the server hands out the next case nobody has judged or has open
+  const shared = q.label === "shared review";
+  const holder = h("span.muted", { style: { fontSize: "12.5px" } });
+  async function nextShared() {
+    try {
+      const r = await api.post("/api/review/next", { after: id, by: byIn.value.trim() });
+      if (r.id) { queue.set([r.id], "shared review"); location.hash = idToHref(r.id); }
+      else toast("That was the last one: every case of the sheet has a verdict.", "good");
+    } catch (e) { toast(e.message, "bad"); }
+  }
+  const claim = async (release) => {
+    try {
+      const r = await api.post("/api/review/claim", { id, by: byIn.value.trim(), release });
+      if (!release) holder.textContent = r.mine ? "" : `${r.held_by} has this one open right now`;
+    } catch (e) { /* signed out or offline: nothing to hold */ }
+  };
+  let renew = 0;
+  if (shared) { claim(false); renew = setInterval(() => claim(false), 180000); }
+  if (!byIn.value) api.get("/api/me").then((m) => { if (m.name && !byIn.value) byIn.value = m.name; }).catch(() => {});
+  const nav = shared ? h("div", { style: { display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" } },
+    h("span.muted", { style: { fontSize: "12.5px" } }, "Shared review"), holder,
+    h("button.btn.sm", { onclick: nextShared, title: "Skip to the next case nobody has judged (N)" }, "Next", icon("right", "sm")))
+    : qi >= 0 ? h("div", { style: { display: "flex", gap: "6px", alignItems: "center" } },
     h("button.btn.sm", { onclick: () => go(-1), disabled: qi <= 0, title: "Previous (P)" }, icon("left", "sm")),
     h("span.muted", { style: { fontSize: "12.5px" } }, `${qi + 1} of ${q.ids.length}${q.label ? " · " + q.label : ""}`),
     h("button.btn.sm", { onclick: () => go(1), disabled: qi >= q.ids.length - 1, title: "Next (N)" }, icon("right", "sm"))) : null;
@@ -315,6 +338,9 @@ export async function render(main, file, a, b, t) {
           flags.length ? h("div.note.warn", { style: { marginTop: "12px" } }, icon("alert", "sm"), " Data quality: ", flags.join("; "), ".") : null)),
         h("div.card", h("div.card-h", h("h3", "Your verdict"), h("span.muted", { style: { marginLeft: "auto", fontSize: "12px" } }, "keys 1, 2, 3")),
           h("div.card-b", { style: { display: "grid", gap: "10px" } },
+            ev.model ? h("p.muted", { style: { fontSize: "12.5px", margin: "0 0 6px" } },
+              `Learnt from ${ev.model.verdicts} team verdicts (right ${Math.round(100 * ev.model.accuracy)}% of the time on cases it did not see): `,
+              h("b", `${Math.round(100 * ev.model.p_tracking_error)}% chance this is a tracking error`)) : null,
             h("div.verdicts", vbtns), note,
             h("div", { style: { display: "flex", gap: "8px", alignItems: "center" } }, byIn, saved))),
         h("div.card", h("div.card-h", h("h3", "Every change that collides"), h("span.muted", { style: { marginLeft: "auto", fontSize: "12px" } }, "smallest size found")),
@@ -381,13 +407,17 @@ export async function render(main, file, a, b, t) {
     else if (e.key === "1") verdict("real");
     else if (e.key === "2") verdict("artefact");
     else if (e.key === "3") verdict("unsure");
-    else if (e.key === "n" || e.key === "N") go(1);
+    else if (e.key === "n" || e.key === "N") (shared ? nextShared() : go(1));
     else if (e.key === "p" || e.key === "P") go(-1);
     else if (e.key === "o" || e.key === "O") setMode(st.mode === "side" ? "overlay" : "side");
     else if (e.key === "f" || e.key === "F") focus();
   };
   document.addEventListener("keydown", keys);
-  return () => { cancelAnimationFrame(raf); document.removeEventListener("keydown", keys); sReal.destroy(); sWhat.destroy(); };
+  return () => {
+    cancelAnimationFrame(raf); document.removeEventListener("keydown", keys); sReal.destroy(); sWhat.destroy();
+    clearInterval(renew);
+    if (shared && !current()) claim(true);              // left without a verdict: free it for the others
+  };
 }
 
 function fact(label, value) { return h("div", h("span", label), h("b", value)); }

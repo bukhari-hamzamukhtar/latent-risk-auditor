@@ -35,6 +35,8 @@ def setup(host, key):
     tmp = tempfile.mkdtemp(prefix="lra_secrets_")
     try:
         env = {"APP_PASSWORD": os.environ["APP_PASSWORD"], "HF_TOKEN": os.environ["HF_READ_TOKEN"],
+               "HF_WRITE_TOKEN": os.environ.get("HF_WRITE_TOKEN", ""),
+               "STATE_REPO": os.environ.get("STATE_REPO", "bukhari-hamzamukhtar/lra-state"),
                "KAGGLE_API_TOKEN": D.kaggle_token(), "KAGGLE_USER": "bukharihamzamukhtar", "TEAM_MODE": "1"}
         open(os.path.join(tmp, "lra.env"), "w", newline="\n").write("".join("%s=%s\n" % kv for kv in env.items() if kv[1]))
         open(os.path.join(tmp, "colab_token.json"), "w", newline="\n").write(D.colab_token())

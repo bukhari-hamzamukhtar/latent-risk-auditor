@@ -348,6 +348,11 @@ def api_event(file: str, a: int, b: int, t: float):
         fail(404, str(e))
     ev["site"] = {k: s[k] for k in ("ds", "site", "key", "name", "city", "country", "sensor", "licence")}
     ev["recording"] = r
+    m, p = verdict_model()
+    eid = "%s|%d|%d|%.2f" % (file, a, b, t)
+    if m and eid in p:
+        ev["model"] = {"p_tracking_error": p[eid], "verdicts": m["examples"]["real"] + m["examples"]["artefact"],
+                       "accuracy": m["cv"]["accuracy"], "always_commoner": m["cv"]["always_commoner"]}
     ev["bg"] = read_json(os.path.join(WEB, "bg", "%s.json" % r["bg"])) if r.get("bg") else None
     return JSONResponse(ev)
 
@@ -409,8 +414,127 @@ def api_review(request: Request, body: dict = Body(...)):
         tmp = REVIEWS + ".tmp"
         json.dump(d, open(tmp, "w", encoding="utf-8"), indent=1)
         os.replace(tmp, REVIEWS)
+    with _clock:
+        _claims.pop(eid, None)                       # judged: off everyone's list
     keep_soon()
+    relearn_soon()
     return d.get(eid)
+
+
+# ---------------------------------------------------------------- the shared review queue
+# Several reviewers at once: each asks for the next case of the sheet that has no verdict and that nobody
+# else has open. Opening a case holds it for its reviewer for CLAIM_S seconds (the page renews the hold
+# while it stays open), so two people never judge the same case by accident; a verdict ends the hold
+# and takes the case off everyone's list.
+CLAIM_S = 600
+_claims = {}                                     # near-miss id -> (reviewer, held until)
+_clock = threading.Lock()
+
+
+def who_am_i(request, given=""):
+    return (str(given or "").strip() or request.cookies.get("lra_name", "") or "someone")[:60]
+
+
+def _live_claims():
+    now = time.time()
+    for k in [k for k, (_, until) in _claims.items() if until < now]:
+        _claims.pop(k, None)
+    return _claims
+
+
+_scores = {"mtime": None, "p": {}}
+
+
+def verdict_model():
+    """The verdict model's summary and its chance of a tracking error for every near miss (src/learn_verdicts.py),
+    or (None, {}) while it has too few verdicts to be any use."""
+    m = read_json(os.path.join(WEB, "verdict_model.json"), {}) or {}
+    p = os.path.join(WEB, "verdict_scores.csv")
+    if not m.get("usable") or not os.path.exists(p):
+        return None, {}
+    if _scores["mtime"] != os.path.getmtime(p):
+        with open(p, newline="", encoding="utf-8") as fh:
+            _scores.update(p={r["id"]: float(r["p_tracking_error"]) for r in csv.DictReader(fh)}, mtime=os.path.getmtime(p))
+    return m, _scores["p"]
+
+
+def review_order(ids):
+    """The cases to hand out: the ones the verdict model is least sure about first, once it is any use
+    (each verdict teaches it most there); otherwise the sheet's own order."""
+    m, p = verdict_model()
+    if m:
+        return sorted(ids, key=lambda i: abs(p.get(i, 0.5) - 0.5))
+    return list(ids)
+
+
+_relearn = {"timer": None}
+
+
+def relearn_soon(delay=120):
+    """Teach the verdict model again a couple of minutes after the verdicts last changed (one run for a burst)."""
+    if _relearn["timer"]:
+        _relearn["timer"].cancel()
+
+    def run():
+        import subprocess
+        subprocess.run([sys.executable, "-E", "-P", "-X", "utf8", os.path.join(ROOT, "src", "learn_verdicts.py")],
+                       capture_output=True, timeout=900)
+    _relearn["timer"] = threading.Timer(delay, run)
+    _relearn["timer"].daemon = True
+    _relearn["timer"].start()
+
+
+@app.get("/api/me")
+def api_me(request: Request):
+    return {"name": request.cookies.get("lra_name", ""), "team": TEAM_MODE}
+
+
+@app.post("/api/review/next")
+def api_review_next(request: Request, body: dict = Body(...)):
+    me = who_am_i(request, body.get("by", ""))
+    after = str(body.get("after", ""))
+    cases, _ = sheet_cases()
+    done = reviews()
+    with _clock:
+        claims = _live_claims()
+        if after in claims and claims[after][0] == me:
+            claims.pop(after, None)                  # leaving it: free for the others again
+        todo = [c["id"] for c in cases if c["id"] and not (done.get(c["id"]) or {}).get("verdict")]
+        free = [i for i in todo if i != after and (i not in claims or claims[i][0] == me)]
+        nxt = (review_order(free) or [None])[0]
+        if nxt:
+            claims[nxt] = (me, time.time() + CLAIM_S)
+    return {"id": nxt, "left": len(todo), "open_by_others": sum(1 for i in todo if i in claims and claims[i][0] != me)}
+
+
+@app.post("/api/review/claim")
+def api_review_claim(request: Request, body: dict = Body(...)):
+    me = who_am_i(request, body.get("by", ""))
+    eid = str(body.get("id", ""))
+    if eid.count("|") != 3:
+        fail(400, "bad near-miss id")
+    with _clock:
+        claims = _live_claims()
+        other = claims.get(eid)
+        if other and other[0] != me:
+            return {"held_by": other[0], "mine": False}
+        if body.get("release"):
+            claims.pop(eid, None)
+            return {"held_by": None, "mine": False}
+        claims[eid] = (me, time.time() + CLAIM_S)
+    return {"held_by": me, "mine": True}
+
+
+@app.get("/api/review/model")
+def api_review_model():
+    """What the verdict model has learnt so far (src/learn_verdicts.py)."""
+    return read_json(os.path.join(WEB, "verdict_model.json"), {}) or {}
+
+
+@app.get("/api/review/claims")
+def api_review_claims():
+    with _clock:
+        return {k: v[0] for k, v in _live_claims().items()}
 
 
 def keep_soon():
