@@ -96,7 +96,7 @@ export async function render(main) {
       h("p.muted", { style: { fontSize: "12.5px", margin: "10px 0 0" } }, model.usable
         ? `The verdict model has learnt from ${model.examples.real + model.examples.artefact} verdicts: right ${Math.round(100 * model.cv.accuracy)}% of the time on cases it did not see, against ${Math.round(100 * model.cv.always_commoner)}% for always guessing the commoner verdict. It hands out the cases it is least sure about first, and thinks ${model.likely_tracking_errors} of ${model.scored} near misses are tracking errors.`
         : model.examples ? `The verdict model starts learning once it has ${model.min_each} verdicts of each kind, real and tracking error (now ${model.examples.real} and ${model.examples.artefact}).`
-        : "Every verdict also teaches a model which near misses are tracking errors; it starts once there are a few of each.")))),
+        : "Every verdict also teaches a model which near misses are tracking errors; it starts once there are a few of each."))),
     h("div", { style: { marginBottom: "12px" } }, seg([["todo", `To review (${todo.length})`], ["done", `Done (${done.length})`], ["all", `Every verdict (${Object.keys(reviews).length})`]],
       tab, (v) => { tab = v; store("reviewTab", v); draw(); })),
     body);

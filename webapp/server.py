@@ -1001,6 +1001,16 @@ async def team_login(request: Request, call_next):
     return RedirectResponse("/login", status_code=303)
 
 
+@app.middleware("http")
+async def fresh_pages(request: Request, call_next):
+    """The page's own scripts and styles are checked against the server on every load (a 304 when
+    unchanged), so after an update nobody's browser keeps running an old script beside new ones."""
+    response = await call_next(request)
+    if request.url.path.startswith("/static/") and "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Latent Risk Auditor</title>
 <style>
