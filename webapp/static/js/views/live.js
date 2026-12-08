@@ -7,6 +7,7 @@ import { ClipPlayer } from "../player.js";
 const GROUPS = {
   inD: { label: "Aachen", sub: "4 drone cameras" },
   DhaTraX: { label: "Dhaka", sub: "3 CCTV cameras" },
+  OWN: { label: "Pakistan", sub: "Lahore and Wah Cantt CCTV" },
   FLUID: { label: "Xuancheng", sub: "3 drone cameras" },
   pNEUMA: { label: "Athens", sub: "drone swarm" },
 };
@@ -15,7 +16,7 @@ export async function render(main, group) {
   const d = await api.get("/api/sites");
   const byDs = {};
   for (const s of d.sites) (byDs[s.ds] = byDs[s.ds] || []).push(s);
-  const order = ["inD", "DhaTraX", "FLUID", "pNEUMA"].filter((k) => byDs[k]).concat(Object.keys(byDs).filter((k) => !GROUPS[k]));
+  const order = ["inD", "DhaTraX", "OWN", "FLUID", "pNEUMA"].filter((k) => byDs[k]).concat(Object.keys(byDs).filter((k) => !GROUPS[k]));
   if (!order.length) { main.replaceChildren(h("div.page", h("div.empty", "No audited sites yet."))); return; }
   group = group && (byDs[group] || group === "all") ? group : store("liveGroup") || order[0];
   if (!byDs[group] && group !== "all") group = order[0];

@@ -1,5 +1,5 @@
-# docs/srs/update_with_word.ps1 - fills in the table of contents and page numbers with Word,
-# saves the .docx and writes the PDF next to it. Run after build_srs.py:
+# docs/srs/update_with_word.ps1 - fills in the table of contents, the lists of figures and tables
+# and the page numbers with Word, saves the .docx and writes the PDF next to it. Run after build_srs.py:
 #     powershell -ExecutionPolicy Bypass -File docs\srs\update_with_word.ps1
 param([string]$Docx = (Join-Path $PSScriptRoot "PID_52_SRS.docx"))
 $Pdf = [IO.Path]::ChangeExtension($Docx, ".pdf")
@@ -22,7 +22,8 @@ try {
     L ("opened, paragraphs " + $doc.Paragraphs.Count)
     $doc.Repaginate()
     for ($i = 1; $i -le $doc.TablesOfContents.Count; $i++) { $doc.TablesOfContents.Item($i).Update() }
-    L ("toc updated: " + $doc.TablesOfContents.Count)
+    for ($i = 1; $i -le $doc.TablesOfFigures.Count; $i++) { $doc.TablesOfFigures.Item($i).Update() }
+    L ("toc updated: " + $doc.TablesOfContents.Count + " contents, " + $doc.TablesOfFigures.Count + " figure lists")
     $doc.Fields.Update() | Out-Null
     foreach ($s in $doc.Sections) {
         foreach ($h in $s.Headers) { $h.Range.Fields.Update() | Out-Null }
@@ -30,6 +31,7 @@ try {
     }
     $doc.Repaginate()
     for ($i = 1; $i -le $doc.TablesOfContents.Count; $i++) { $doc.TablesOfContents.Item($i).UpdatePageNumbers() }
+    for ($i = 1; $i -le $doc.TablesOfFigures.Count; $i++) { $doc.TablesOfFigures.Item($i).UpdatePageNumbers() }
     L "fields updated"
     $doc.Save()
     L "saved docx"
@@ -39,6 +41,6 @@ try {
 } catch {
     L ("ERROR " + $_.Exception.Message)
 } finally {
-    $w.Quit(0)
+    $w.Quit([ref]0)
     L "quit"
 }

@@ -24,6 +24,11 @@ Click **Control room**, then **Dhaka**.
   the list on the right: who, how close (in seconds), and which small change would have hit.
 - Switch to **Aachen**: four drone views at once. Click any camera to watch it alone with every
   near miss marked on its timeline.
+- Switch to **Pakistan**: a Safe City camera in Lahore and a junction camera in Wah Cantt, two
+  public clips run from video through the whole pipeline. Ground positions are off by 0.23 m and
+  0.19 m at the median. Wah's 4 near misses: 3 clear on the video, 1 unsure. Lahore's 2 alerts
+  come from a small Suzuki Ravi pickup that the detector called a truck; sized as a pickup,
+  neither is a near miss. That is what the hand review in step 5 is for.
 
 ## 3. One near miss, and a what-if (1.5 minutes)
 
@@ -81,8 +86,9 @@ few minutes, so open one already run from the list at the bottom.
 
 YOLO finds the road users, ByteTrack follows them, the homography turns pixels into metres, and
 the same audit runs on the result. The same command takes a live camera address with `live`
-and `--minutes 10` and audits it chunk by chunk. For our own junction the steps are in
-`docs/FILMING_GUIDE.md`.
+and `--minutes 10` and audits it chunk by chunk. The two Pakistani clips went through the same
+steps, with SAM3 on a borrowed GPU as the detector. For a new camera, how to mark the ground
+points is in `docs/FILMING_GUIDE.md`.
 
 ## Questions to expect
 
@@ -95,8 +101,10 @@ and `--minutes 10` and audits it chunk by chunk. For our own junction the steps 
   baseline checked against labelled conflicts on two datasets (FLUID's own, and the ones FLUID's
   authors labelled on inD: our TTC within 0.2 s of theirs for 98% of pairs), agreement with PET on
   crossings, and the hand review.
-- **"Pakistani traffic?"** DhaTraX (Dhaka) is the closest public match in vehicle mix and camera
-  type. Our own footage is the next step, and the pipeline for it is ready.
+- **"Pakistani traffic?"** Two Pakistani CCTV clips, from Lahore and Wah Cantt, run through the
+  whole pipeline; they are under **Pakistan** in the control room, with their measured errors in
+  step 2. The detector is SAM3, which found 77% of the vehicles in Pakistani videos it was not
+  tuned on. DhaTraX (Dhaka) is the closest large dataset in vehicle mix and camera type.
 - **"Can it go online?"** Yes: `run_webapp.bat --public` leaves out inD, whose licence forbids
   passing it on; the rest is CC BY 4.0. Hosting needs a small Python server for the what-ifs.
 - **"Does the world model know how drivers react?"** It uses car-following physics fitted to each

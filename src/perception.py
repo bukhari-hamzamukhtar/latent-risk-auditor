@@ -233,10 +233,23 @@ def to_world(H, u, v):
     return p[0] / p[2], p[1] / p[2]
 
 
+def camera_h(cam):
+    """The image-to-ground homography of a camera file. A file can carry its own ("H"), made from a camera model
+    when the marked points alone leave the map undecided (src/pk_cameras.py, Lahore); otherwise it is fitted
+    to the points."""
+    if cam.get("H"):
+        H = np.asarray(cam["H"], float)
+        return H / H[2, 2]
+    return fit_h(np.asarray(cam["image"], float), np.asarray(cam["world"], float))
+
+
 def position_error(cam):
-    """Error in metres at points not used for fitting; leave-one-out when there are none."""
+    """Error in metres at points not used for fitting; leave-one-out when there are none. A camera file that
+    carries its own homography also carries the errors measured with its own model, left out the same way."""
     img, wld = np.asarray(cam["image"], float), np.asarray(cam["world"], float)
-    H = fit_h(img, wld)
+    H = camera_h(cam)
+    if cam.get("H") and cam.get("left_out_error_m") and not cam.get("check_image"):
+        return H, np.asarray(cam["left_out_error_m"], float), cam.get("left_out_how", "leave-one-out, camera model")
     if cam.get("check_image"):
         ci, cw = np.asarray(cam["check_image"], float), np.asarray(cam["check_world"], float)
         x, y = to_world(H, ci[:, 0], ci[:, 1])
@@ -397,15 +410,67 @@ def _remote_rows(recs, minutes, fps):
         yield rows, chunk_start
 
 
+# A person on a motorbike, bicycle or rickshaw is boxed as a person of its own, so without this rule a
+# "pedestrian" rides along with every two-wheeler at its speed and the audit reports near misses between
+# riders and their own vehicles (the first Lahore audit reported one: a "pedestrian" at 20 km/h a metre
+# and a half behind a motorbike). See riders().
+RIDEABLE = ("motorcycle", "bicycle", "three_wheeler")
+RIDER_M, RIDER_DV, MOVING_MS, RIDER_SHARE, RIDER_MIN_S = 4.0, 1.5, 2.0, 0.5, 1.0
+ON_FOOT_MAX_MS = 4.0
+
+
+def place(g, fps):
+    """A segment's heading (within its class's turning limit) and its footprint centre: a vehicle's box-bottom
+    point moved half its footprint away from the camera along the line of sight; a person stays on the point."""
+    yaw = kinematics.heading_limited(g["vx"], g["vy"], 1.0 / fps, kinematics.R_MIN[g["cls"]])
+    x, y = g["x0"], g["y0"]
+    if g["cls"] != "pedestrian":
+        depth = 0.5 * g["L"] * np.abs(np.cos(yaw - g["phi"])) + 0.5 * g["W"] * np.abs(np.sin(yaw - g["phi"]))
+        x, y = x + depth * np.cos(g["phi"]), y + depth * np.sin(g["phi"])
+    return dict(g, yaw=yaw, x=x, y=y)
+
+
+def riders(segs, fps):
+    """The people who ride a vehicle, from the tracks alone. A person who stays within RIDER_M of a two- or
+    three-wheeler, at a velocity within RIDER_DV m/s of its own, while both go faster than walking (MOVING_MS),
+    for at least RIDER_SHARE of the time both are tracked (and RIDER_MIN_S or more) is its rider: the track
+    is dropped, the vehicle already stands for them. A person who still goes faster than anyone walks on a
+    road (median speed above ON_FOOT_MAX_MS) rides a vehicle the detector missed: kept, as a motorcycle.
+    Returns (segments kept, riders dropped, people kept as motorcycles)."""
+    veh = [g for g in segs if g["cls"] in RIDEABLE]
+    keep, dropped, moved = [], 0, 0
+    for g in segs:
+        if g["cls"] != "pedestrian":
+            keep.append(g)
+            continue
+        rider = False
+        for v in veh:
+            both, ip, iv = np.intersect1d(g["fr"], v["fr"], return_indices=True)
+            if len(both) < RIDER_MIN_S * fps:
+                continue
+            d = np.hypot(g["x"][ip] - v["x"][iv], g["y"][ip] - v["y"][iv])
+            dv = np.hypot(g["vx"][ip] - v["vx"][iv], g["vy"][ip] - v["vy"][iv])
+            moving = (np.hypot(g["vx"][ip], g["vy"][ip]) > MOVING_MS) & (np.hypot(v["vx"][iv], v["vy"][iv]) > MOVING_MS)
+            if ((d < RIDER_M) & (dv < RIDER_DV) & moving).sum() >= RIDER_SHARE * len(both):
+                rider = True
+                break
+        if rider:
+            dropped += 1
+            continue
+        if np.median(np.hypot(g["vx"], g["vy"])) > ON_FOOT_MAX_MS:
+            g = dict(g, cls="motorcycle", raw="motorcycle", L=SIZES["motorcycle"][0], W=SIZES["motorcycle"][1])
+            moved += 1
+        keep.append(g)
+    return keep, dropped, moved
+
+
 def to_tracks(rows, H, fps, name, site, source, extra=None, detector="coco"):
     """Detections -> the common track format, the same steps as convert_dhatrax.py."""
     import collections
     by = collections.defaultdict(list)
     for r in rows:
         by[r[0]].append(r)
-    out_rows = {k: [] for k in tracks.ROW_FIELDS}
-    agents = {k: [] for k in tracks.AGENT_FIELDS}
-    row = 0
+    segs = []
     for tid, rs in sorted(by.items()):
         rs.sort(key=lambda r: r[1])
         f = np.array([r[1] for r in rs]); t = f / fps
@@ -419,26 +484,34 @@ def to_tracks(rows, H, fps, name, site, source, extra=None, detector="coco"):
             if len(seg) < 4 or ts[-1] - ts[0] < MIN_LEN_S:
                 continue
             T, sx, sy, vx, vy, measured = kinematics.smooth_track(ts, x[seg], y[seg], q=0.5, r=0.5, dt=1.0 / fps)
-            yaw = kinematics.heading_limited(vx, vy, 1.0 / fps, kinematics.R_MIN[cls])
-            # move the box-bottom point to the footprint centre along the line of sight
+            # the line of sight at every frame, to move the box-bottom point to the footprint centre
             k = np.rint((ts - ts[0]) * fps).astype(int)
             x0, y0 = to_world(H, u[seg], v[seg]); x1, y1 = to_world(H, u[seg], v[seg] - 5.0)
             phi_m = np.arctan2(y1 - y0, x1 - x0)
             n = len(T)
             phi = np.arctan2(np.interp(np.arange(n), k, np.sin(phi_m)), np.interp(np.arange(n), k, np.cos(phi_m)))
-            depth = 0.5 * L * np.abs(np.cos(yaw - phi)) + 0.5 * W * np.abs(np.sin(yaw - phi))
-            if cls != "pedestrian":
-                sx, sy = sx + depth * np.cos(phi), sy + depth * np.sin(phi)
-            fr = int(round(T[0] * fps)) + np.arange(n, dtype=np.int64)
-            a = len(agents["agent_id"])
-            out_rows["frame"].append(fr.astype(np.int32)); out_rows["agent"].append(np.full(n, a, np.int32))
-            for key, val in (("x", sx), ("y", sy), ("vx", vx), ("vy", vy), ("yaw", yaw)):
-                out_rows[key].append(val.astype(np.float32))
-            out_rows["real"].append(measured)
-            agents["agent_id"].append(int(tid)); agents["cls"].append(cls); agents["raw_type"].append(raw)
-            agents["length"].append(L); agents["width"].append(W)
-            agents["row0"].append(row); agents["nrow"].append(n); agents["f0"].append(int(fr[0])); agents["f1"].append(int(fr[-1]))
-            row += n
+            g = {"tid": int(tid), "cls": cls, "raw": raw, "L": L, "W": W, "x0": sx, "y0": sy, "vx": vx, "vy": vy,
+                 "phi": phi, "measured": measured, "fr": int(round(T[0] * fps)) + np.arange(n, dtype=np.int64)}
+            segs.append(place(g, fps))
+    segs, dropped, moved = riders(segs, fps)
+    if dropped or moved:
+        print("perception: %d person tracks rode a two- or three-wheeler (dropped), %d more went faster than walking "
+              "(kept as motorcycles)" % (dropped, moved), flush=True)
+    out_rows = {k: [] for k in tracks.ROW_FIELDS}
+    agents = {k: [] for k in tracks.AGENT_FIELDS}
+    row = 0
+    for g in segs:
+        g = place(g, fps)                                   # again: a person kept as a motorcycle changes footprint
+        n, fr = len(g["fr"]), g["fr"]
+        a = len(agents["agent_id"])
+        out_rows["frame"].append(fr.astype(np.int32)); out_rows["agent"].append(np.full(n, a, np.int32))
+        for key in ("x", "y", "vx", "vy", "yaw"):
+            out_rows[key].append(g[key].astype(np.float32))
+        out_rows["real"].append(g["measured"])
+        agents["agent_id"].append(g["tid"]); agents["cls"].append(g["cls"]); agents["raw_type"].append(g["raw"])
+        agents["length"].append(g["L"]); agents["width"].append(g["W"])
+        agents["row0"].append(row); agents["nrow"].append(n); agents["f0"].append(int(fr[0])); agents["f1"].append(int(fr[-1]))
+        row += n
     if not agents["agent_id"]:
         return None
     out_rows = {k: np.concatenate(v) for k, v in out_rows.items()}

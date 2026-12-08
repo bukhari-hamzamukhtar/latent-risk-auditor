@@ -270,9 +270,10 @@ def picture_camera(ds, site, meta):
     if newer(out, img_path, cp):
         return json.load(open(out, encoding="utf-8"))
     import perception
-    Hiw = perception.fit_h(np.asarray(cam["image"], float), np.asarray(cam["world"], float))
-    H = np.linalg.inv(Hiw)
-    return save_picture(Image.open(img_path).convert("RGB"), key, H / H[2, 2], "cctv", "your camera's view, %s" % site, False)
+    H = np.linalg.inv(perception.camera_h(cam))
+    place = cam.get("place") or {}
+    credit = ("camera view, %s" % place["licence"]) if place.get("licence") else "your camera's view, %s" % site
+    return save_picture(Image.open(img_path).convert("RGB"), key, H / H[2, 2], "cctv", credit, bool(place.get("public", False)))
 
 
 def picture_map(ds, site, files, offsets):
@@ -475,8 +476,9 @@ def build(redo=False):
         tot = sum(v.get("risk_score", 0) for v in by_change.values()) or 1.0
         sites.append({
             "ds": ds, "site": site, "key": "%s__%s" % (ds, site), "name": name, "own": ds == "OWN",
-            "city": city, "country": country, "sensor": sensor, "licence": LICENCE.get(ds, "your own footage" if ds == "OWN" else ""),
-            "public": PUBLIC.get(ds, False), "bg": site_bg, "hours": round(hrs, 3), "recordings": recs,
+            "city": city, "country": country, "sensor": sensor,
+            "licence": place.get("licence") or LICENCE.get(ds, "your own footage" if ds == "OWN" else ""),
+            "public": bool(place.get("public", PUBLIC.get(ds, False))), "bg": site_bg, "hours": round(hrs, 3), "recordings": recs,
             "encounters": sum(r["encounters"] for r in recs), "examined": sum(r["examined"] for r in recs),
             "near": near, "near_per_hour": round(near / hrs, 1) if hrs else None,
             "neither": sum(r["neither"] for r in recs),

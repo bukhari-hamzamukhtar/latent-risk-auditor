@@ -546,6 +546,12 @@ def keep_soon():
         pass
 
 
+def walkers_only(road_users):
+    """True for a pair of two pedestrians, which the audit leaves out (analyze_margins.on_foot). The
+    review sheet was drawn before that rule existed, so such a pair is skipped here too."""
+    return len(re.findall(r"pedestrian #\d+", road_users or "")) == 2
+
+
 def sheet_cases():
     """The hand-review sheet (results/review_sheet.csv), each case matched to its near miss."""
     if not os.path.exists(SHEET):
@@ -555,6 +561,8 @@ def sheet_cases():
         rows, head = list(rd), rd.fieldnames
     out = []
     for row in rows:
+        if walkers_only(row.get("road_users")):
+            continue
         ids = [int(v) for v in re.findall(r"#(\d+)", row.get("road_users", ""))]
         eid = None
         if len(ids) == 2:
@@ -586,8 +594,12 @@ def api_handreview_write():
     with open(SHEET, newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     vcol = next((h for h in head if h.startswith("verdict")), None)
+    by_case = {c["case"]: c for c in cases}
     n = 0
-    for row, c in zip(rows, cases):
+    for row in rows:
+        c = by_case.get(row.get("case"))
+        if c is None:
+            continue
         v = d.get(c["id"]) if c["id"] else None
         if v and v.get("verdict"):
             row[vcol] = v["verdict"]

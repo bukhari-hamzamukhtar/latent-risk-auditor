@@ -5,10 +5,15 @@ test_perception.py  -  known-answer checks for the perception plumbing (BO-1), n
 
 1. The homography: a synthetic camera (known pinhole looking down at a road) projects ground
    points to pixels; fitting from 6 marked points must recover metres everywhere on the road,
-   and with 1 pixel of marking noise the held-out error must stay small.
+   and with 1 pixel of marking noise the held-out error must stay small. A camera file that carries
+   its own homography (a camera model) must be used as it is.
 2. Detections to tracks: two road users drive known straight paths; their box-bottom points
    are projected through the same camera with 1 pixel of jitter, then perception.to_tracks
    turns them into the common track format. Speed and heading must come back right.
+3. Riders: a person boxed on a moving motorbike must not stay a pedestrian (perception.riders).
+   A rider 1.5 m behind the bike at its speed is dropped; a person crossing on foot and a person
+   walking beside the road are kept as people; a "person" at 22 km/h with no vehicle found under
+   them is kept as a motorcycle.
 """
 import os, sys, tempfile
 import numpy as np
@@ -56,6 +61,15 @@ def main():
            "check_image": np.stack([gu, gv], 1).tolist(), "check_world": np.stack([gx.ravel(), gy.ravel()], 1).tolist()}
     _, err, how = perception.position_error(cam)
     check("1 px marking noise: median held-out error (m)", float(np.median(err)), 0.0, 0.10)
+    # a camera file can carry its own homography (a camera model, as for Lahore): it must be used as it is,
+    # even when its marked points alone would fit a different one, and its own left-out errors reported
+    own = {"image": [[0, 0], [1, 0], [0, 1], [1, 1], [2, 3]], "world": [[0, 0], [9, 0], [0, 9], [9, 9], [5, 5]],
+           "H": (2.0 * H).tolist(), "left_out_error_m": [0.1, 0.3]}
+    Hc, err, how = perception.position_error(own)
+    x, y = perception.to_world(Hc, gu, gv)
+    check("own homography: used as given (worst error on the road, m)", float(np.hypot(x - gx.ravel(), y - gy.ravel()).max()),
+          0.0, 1e-3)
+    check("own homography: its own left-out errors reported (median, m)", float(np.median(err)), 0.2, 1e-9)
 
     print("2. detections -> tracks")
     fps = 25.0
@@ -77,6 +91,25 @@ def main():
         check("road user %d (%s): speed (m/s)" % (tid, cls), float(np.median(np.hypot(tr["vx"][mid], tr["vy"][mid]))), speed, 0.15)
         d = np.angle(np.exp(1j * (tr["yaw"][mid] - yaw)))
         check("road user %d (%s): heading error (deg)" % (tid, cls), float(np.degrees(np.median(np.abs(d)))), 0.0, 3.0)
+
+    print("3. riders")
+    t = np.arange(0, 6, 1 / fps)
+    users = {10: (lambda tt: (2 + 0 * tt, 5 + 6.0 * tt), "motorcycle"),                 # a motorbike at 22 km/h
+             11: (lambda tt: (2 + 0 * tt, 6.5 + 6.0 * tt), "pedestrian"),               # its rider, boxed as a person
+             12: (lambda tt: (-6 + 1.4 * tt, 20 + 0 * tt), "pedestrian"),               # someone crossing on foot
+             13: (lambda tt: (-3 + 0 * tt, 5 + 6.0 * tt), "pedestrian"),                # a rider whose bike was missed
+             14: (lambda tt: (4.5 + 0 * tt, 8 + 1.3 * tt), "pedestrian")}               # walking beside the road
+    rows = []
+    for tid, (path, cls) in users.items():
+        x, y = path(t)
+        uu, vv = project(x, y)
+        rows += [(tid, k, cls, 0.9, uu[k] + rng.normal(0, 1), vv[k] + rng.normal(0, 1), 40.0, 60.0) for k in range(len(t))]
+    rec = tracks.load(perception.to_tracks(rows, H, fps, "riders", "test", "synthetic"))
+    got = {int(i): str(c) for i, c in zip(rec.agents["agent_id"], rec.agents["cls"])}
+    check("the rider is dropped (road users left, of 5)", float(len(got)), 4.0, 0)
+    check("the person crossing on foot stays a pedestrian", float(got.get(12) == "pedestrian"), 1.0, 0)
+    check("the person walking beside the road stays a pedestrian", float(got.get(14) == "pedestrian"), 1.0, 0)
+    check("a person at 22 km/h with no vehicle becomes a motorcycle", float(got.get(13) == "motorcycle"), 1.0, 0)
     print("\nALL CHECKS PASSED" if not FAILS else "\nFAILED: " + ", ".join(FAILS))
     return 1 if FAILS else 0
 

@@ -128,11 +128,12 @@ def main():
     with ProcessPoolExecutor(max_workers=workers) as ex:
         if a.mode in ("video", "live"):
             import json, perception
+            import numpy as np
             if not (a.camera and a.name):
                 raise SystemExit("video and live need --camera cam.json and --name")
             cam = json.load(open(a.camera, encoding="utf-8"))
             H, err, how = perception.position_error(cam)
-            say("homography: " + ("position error %.2f m median (%s)" % (float(sorted(err)[len(err) // 2]), how) if len(err) else how))
+            say("homography: " + ("position error %.2f m median, %.2f m worst (%s)" % (float(np.median(err)), float(max(err)), how) if len(err) else how))
             minutes = a.minutes if a.mode == "live" else 0
             running = []
             for k, (rows, _) in enumerate(perception.detect(a.inputs[0], cam["fps"], a.stride, minutes, detector=a.detector)):
