@@ -70,46 +70,41 @@ TEAM = ["Syed Hamza Mukhtar Bukhari (2023682)", "Muhammad Hashir Awaiz (2023429)
 C = {}
 
 C["Purpose"] = [
-    ("tbl", None, ["Item", "Details"],
-     [["Product", "**Latent Risk Auditor**, release 1.0, the subject of this SRS"],
-      ["Project", "Our Senior Design Project, PID 52, " + TITLE + ", Faculty of Computer Science and "
-       "Engineering, GIKI"],
-      ["What it does", "Goes through traffic footage, picks out the near misses, works out how close each one "
-       "came to a crash and reports them, so whoever runs that road can fix it before somebody is actually hurt"],
-      ["In scope", "All of the software: perception on camera footage, the reasoning engine, the reports and "
-       "the web app"],
-      ["Out of scope", "The research paper (objective BO-8), which we hand in separately"]],
-     [1.25, 5.25], {"split": True}),
+    ("p", "This document sets out the software requirements for release 1.0 of the **Latent Risk Auditor**. "
+          "We are building it as our Senior Design Project, PID 52, " + TITLE + ", in the Faculty of Computer "
+          "Science and Engineering at GIKI. Put simply, the Latent Risk Auditor goes through traffic footage, "
+          "picks out the near misses, works out how close each one came to a crash, and reports them. That "
+          "gives whoever looks after the road a warning while nobody has been hurt yet. Every piece of "
+          "software in the product falls under this SRS: perception on camera footage, the reasoning engine, "
+          "the reports and the web app. The research paper (objective BO-8) does not, as we hand it in on its "
+          "own."),
 ]
 
 C["Document Conventions"] = [
-    ("tbl", None, ["Convention", "Meaning"],
-     [["Layout", "The university's IEEE template [3], after IEEE's recommended practice [2]"],
-      ["BO-1 to BO-8", "The business objectives listed in our approved scope document [1]"],
-      ["**shall**", "Marks a requirement. Every requirement has a tag of its own"],
-      ["Tags", "REQ-n.m in Section 4 (feature n, requirement m); in Section 5, PR, SR, SE, QA and BR for "
-       "performance, safety, security, quality and business rules"],
-      ["High, Medium, Low", "The priority of each feature; its requirements inherit the rating"],
-      ["Section 6.4", "Links each requirement to its objective, its part of the design and its check"],
-      ["Measured figures", "Our own measurements on the datasets and clips of Sections 2.1 and 2.7 and the "
-       "laptop of Section 2.4; a script in the repository reproduces each one"],
-      ["Terms", "Near miss, risk margin, TTC, PET and the rest are explained in Appendix A"],
-      ["TBD", "The one item still open, kept in Appendix C"]],
-     [1.45, 5.05], {"split": True}),
+    ("p", "We took the layout from the university's IEEE template [3] and kept to IEEE's recommended practice "
+          "for the wording [2]. When the text mentions BO-1 to BO-8, those are the business objectives in our "
+          "approved scope document [1]. Any sentence with **shall** in it is a requirement, and each one has "
+          "its own tag. A tag like REQ-5.3 is the third requirement of feature 5 in Section 4. Section 5 uses "
+          "short prefixes in its place: PR-2 is a performance requirement, and SR, SE, QA and BR stand for "
+          "safety, security, quality and business rules. Features are rated High, Medium or Low, and a "
+          "requirement takes the rating of its feature. Section 6.4 traces each requirement to its objective, "
+          "to the part of the design that meets it, and to the check that verifies it."),
+    ("p", "The figures we quote are our own measurements, made on the datasets and clips named in Sections 2.1 "
+          "and 2.7 with the reference laptop of Section 2.4. Each one comes out of a script in the repository, "
+          "so anyone can run it and get the same number back. Words like near miss, risk margin, TTC and PET "
+          "are explained in Appendix A. Only one thing is still undecided, and Appendix C keeps it under the "
+          "label TBD."),
 ]
 
 C["Intended Audience and Reading Suggestions"] = [
-    ("p", "Four groups of people will read this document. Where each should start:"),
-    ("tbl", None, ["Reader", "Suggested reading"],
-     [["The SDP evaluation panel and our supervisors", "Sections 1 and 2, the quickest way to see the whole "
-       "product; then Section 6.3 (how the requirements were collected) and Section 6.4 (how each one links "
-       "to the design)"],
-      ["Our own team", "All of it while building and testing; in practice we keep going back to Sections 3, 4 "
-       "and 5 and to the models in Appendix B"],
-      ["Possible users (traffic engineers, Safe City operators, road safety researchers)", "Sections 1.4, 2.2, "
-       "2.3 and 3.1, which describe what the product does for them and show its screens"],
-      ["Whoever maintains the code later", "Sections 2.5, 3.3 and 6.1 first"]],
-     [2.0, 4.5], {"split": True}),
+    ("p", "Four groups of people will read this document, and they need different parts of it. The SDP "
+          "evaluation panel and our supervisors can get the whole product from Sections 1 and 2, then look at "
+          "Section 6.3 to see where the requirements came from and Section 6.4 to see how each one reaches the "
+          "design. We, the team, use all of it while building and testing, though the pages we open most are "
+          "Sections 3, 4 and 5 and the models in Appendix B. A traffic engineer, a Safe City operator or a road "
+          "safety researcher thinking of using the product should read Sections 1.4, 2.2, 2.3 and 3.1, where "
+          "we say what it does for them and show its screens. Anyone who maintains the code after us should "
+          "start with Sections 2.5, 3.3 and 6.1."),
     ("p", "Sections follow the template's order: 2 overall description; 3 interfaces; 4 features; 5 "
           "performance, safety, security, quality and business rules; 6 data, legal and ethical requirements, "
           "how we gathered the requirements and where each lands in the design; then Appendix A (glossary), B "
@@ -205,16 +200,12 @@ C["Product Perspective"] = [
           "text of a question."),
     ("dfig", "architecture", "{fig:architecture}: High-level architecture: the layers and how they communicate"),
     ("p", "{fig:architecture} shows the architecture, a layered client-server design. The browser is the "
-          "client, a Python web server on the same machine is the server, and a request travels down these "
-          "layers:"),
-    ("tbl", None, ["Layer, top to bottom", "What it does"],
-     [["Pages and reports", "Turns everything into web pages and printable reports"],
-      ["Application layer", "Packages the results and looks after long background jobs"],
-      ["Core engine", "The reasoning: scans for close encounters, searches for risk margins, sweeps what-ifs "
-       "and runs the world model"],
-      ["Perception and data preparation", "Footage or ready-made tracks arrive here and are converted into a "
-       "single track format in metres"]],
-     [2.1, 4.4], {"split": True}),
+          "client, a Python web server on the same machine is the server, and a request travels down through "
+          "the layers. At the bottom, footage or ready-made tracks arrive, and perception and data preparation "
+          "convert them into a single track format in metres. The core engine works on those tracks: it scans "
+          "for close encounters, searches for risk margins, sweeps what-ifs and runs the world model. One "
+          "level up, the application layer packages the results and looks after long background jobs, and the "
+          "top layer turns everything into web pages and printable reports."),
     ("p", "There is no database; everything is a plain file on disk. The browser reaches the server's REST API "
           "with JSON over HTTP, every audit gets a process of its own, and engine and server hand data to each "
           "other through files."),
@@ -272,19 +263,18 @@ C["Product Perspective"] = [
           "pixels."),
     ("sub", "Pakistani CCTV clips"),
     ("p", "Two public CCTV clips from Pakistani junctions went through the whole pipeline, from video to near "
-          "misses. Both clips are from the QUEST road-anomaly set [25], and neither could be used as it was:"),
-    ("tbl", None, ["Clip", "Problem", "What we did"],
-     [["Wah Cantt", "Filmed with a phone pointed at a control-room monitor, so the image wobbles by 5 to 15 "
-       "pixels", "Matched points on the scene and mapped each frame back onto one reference frame"],
-      ["Lahore", "A Safe City recording reposted as a phone video; the post freezes twice to circle a crash",
-       "Cropped out the camera picture and cut the two frozen parts, so the clip plays at its true speed"],
-      ["Both", "No ground points measured on site", "Used road markings of standard size: lane dashes 3.0 m "
-       "long on 3.65 m lanes in Lahore, zebra stripes 1.0 m apart in Wah"],
-      ["Lahore", "Two lane lines give distances along and across the road, but not the angle between those "
-       "two directions", "Fitted the points assuming a level camera. That holds here: the fence posts in the "
-       "frame are upright and parallel"]],
-     [0.95, 2.6, 2.95], {"split": True}),
-    ("p", "The results are in Table 2."),
+          "misses. Both clips are from the QUEST road-anomaly set [25], and neither could be used as it was. "
+          "The Wah Cantt one had been filmed with a phone held up to a control-room monitor, so the picture "
+          "wobbles by 5 to 15 pixels. We matched points on the scene from frame to frame and mapped every frame "
+          "back onto one reference frame. The Lahore clip is a Safe City recording reposted as a phone video, "
+          "and the post freezes twice to circle a crash. We cropped the camera picture out of it and cut the "
+          "two frozen parts, which puts the clip back at its true speed."),
+    ("p", "Nobody had measured ground points at either junction, so road markings of standard size had to do: "
+          "lane dashes 3.0 m long on 3.65 m lanes in Lahore, and zebra stripes 1.0 m apart in Wah. Lahore "
+          "needed one more step. Two lane lines tell you distances along the road and across it, but nothing "
+          "about the angle between those two directions, so we fitted the points assuming the camera is level. "
+          "The fence posts in the frame stand upright and parallel, which says it is. The results are in "
+          "Table 2."),
     ("tbl", "Table 2: Pakistani CCTV clips audited with the full pipeline",
      ["Clip", "Place and camera", "Video", "Road users tracked", "Position error at held-out points",
       "Near misses"],
@@ -313,32 +303,28 @@ C["Product Perspective"] = [
 ]
 
 C["Product Functions"] = [
-    ("p", "Section 4 details each main function; {fig:usecases} in Appendix B shows who uses which:"),
-    ("tbl", None, ["Function", "What the system does", "Section"],
-     [["Take in data", "Takes video files of any length, a live camera, a CSV of tracks or any of six open "
-       "datasets, and converts all of it to one track format in metres", "4.1"],
-      ["Perceive", "Finds and tracks every road user in a video, and places it on the ground through points "
-       "the user marks on a frame", "4.2"],
-      ["Prepare the motion", "Smooths each track, works out speed and heading within the turning limit of the "
-       "kinematic bicycle model, gives each road user a footprint, and sets aside encounters that cannot be "
-       "measured reliably", "4.3"],
-      ["Scan", "Checks every pair of road users for close encounters, and computes TTC and PET for each as "
-       "baselines", "4.4"],
-      ["Measure the risk margin", "Finds the smallest change in timing, braking or speed that turns an "
-       "encounter into a collision, and keeps the evidence with it", "4.5"],
-      ["Sweep what-ifs", "Replays each encounter with up to 120 small changes, which shows where and when a "
-       "site gets closest to a crash", "4.6"],
-      ["Run a scene what-if", "Changes part of the traffic over a whole stretch, lets everyone else react, "
-       "then compares the near misses of the two worlds", "4.7"],
-      ["Answer plain-English questions", "Takes questions such as \"what if the cyclist came half a second "
-       "earlier?\"", "4.8"],
-      ["Report", "Ranks sites and near misses, with risk maps drawn over real pictures, replays, and printable "
-       "action sheets and incident reports", "4.9, 4.10"],
-      ["Check its own results", "A hand review of sampled near misses, and a comparison against conflicts "
-       "that other researchers labelled", "4.11, 4.12"],
-      ["Explain a crash", "When a possible crash turns up, looks for the smallest change that would have "
-       "avoided it and names the likely cause", "4.12"]],
-     [1.75, 3.95, 0.8], {"split": True}),
+    ("p", "Section 4 gives each main function in detail, and the use case diagram in Appendix B "
+          "({fig:usecases}) shows which user class uses which function. Here they are in the order a recording "
+          "meets them."),
+    ("p", "The system first takes in data: video files of any length, a live camera, a CSV of tracks or any of "
+          "six open datasets, all converted to one track format in metres (Section 4.1). In a video it finds "
+          "and tracks every road user, and places it on the ground through points the user marks on a frame "
+          "(4.2). Then it prepares the motion. Each track is smoothed, speed and heading are worked out within "
+          "the turning limit of the kinematic bicycle model, each road user gets a footprint, and encounters "
+          "that cannot be measured reliably are set aside (4.3)."),
+    ("p", "With the motion ready, every pair of road users is scanned for close encounters, and TTC and PET are "
+          "computed for each one as baselines (4.4). The main job of the product comes next. For each "
+          "encounter the system finds its risk margin, the smallest change in timing, braking or speed that "
+          "turns it into a collision, and keeps the evidence with it (4.5). A sweep then replays the encounter "
+          "with up to 120 small changes, which shows where and when a site gets closest to a crash (4.6). A "
+          "scene what-if goes further: part of the traffic changes over a whole stretch, everyone else reacts, "
+          "and the near misses of the two worlds are compared (4.7). Users can also type a question in plain "
+          "English, like \"what if the cyclist came half a second earlier?\" (4.8)."),
+    ("p", "Sites and near misses come out ranked, with risk maps drawn over real pictures, replays, and "
+          "printable action sheets and incident reports (4.9 and 4.10). The system also checks its own results "
+          "in two ways: a hand review of sampled near misses, and a comparison against conflicts that other "
+          "researchers labelled (4.11 and 4.12). Last, when a possible crash turns up, it looks for the "
+          "smallest change that would have avoided it and names the likely cause (4.12)."),
 ]
 
 C["User Classes and Characteristics"] = [
@@ -366,105 +352,95 @@ C["User Classes and Characteristics"] = [
 C["Operating Environment"] = [
     ("p", "{fig:deployment} shows the deployment."),
     ("dfig", "deployment", "{fig:deployment}: Deployment diagram", 0.92),
-    ("p", "Its nodes, and the job of each:"),
-    ("tbl", None, ["Node", "Job"],
-     [["One computer (the usual setup)", "Runs everything: the browser talks to the Python server over HTTP on "
-       "127.0.0.1, audit jobs run next to the server as separate processes, and all of them share the local "
-       "disk"],
-      ["Camera", "Feeds live audits"],
-      ["Dataset hosts", "Supply the dataset downloads"],
-      ["Groq API", "Reads plain-English questions"],
-      ["Colab GPU", "Runs SAM3"],
-      ["Team copy (AWS EC2, Mumbai region)", "A second copy of the same app on a small server, which all four of "
-       "us use at once. Caddy puts it behind an HTTPS address and a shared password"],
-      ["Private Hugging Face dataset", "Receives a copy of the team's verdicts and audits within minutes, so "
-       "they survive even if the server dies"]],
-     [2.2, 4.3], {"split": True}),
-    ("p", "The environment it needs:"),
-    ("tbl", None, ["Item", "Requirement"],
-     [["Server software", "Python 3.11 or later, plus the packages listed in requirements.txt (Section 3.3). "
-       "Development and testing on Windows 10 and 11; the team copy runs on Ubuntu Linux"],
-      ["Reference machine", "The team laptop: Intel Core i5-8350U (4 cores, 8 threads), 8 GB of RAM, no GPU. "
-       "Everything after perception runs on its CPU. The exception is SAM3, our most accurate detector, which "
-       "runs on a borrowed Google Colab GPU and sends only the boxes back"],
-      ["Disk", "About 600 MB for the converted tracks and results of the six datasets, leaving inD aside. The "
-       "raw downloads come to around 18 GB and matter only if a dataset has to be converted again"],
-      ["Client", "Any current desktop browser such as Chrome, Edge or Firefox, with nothing to install. The "
-       "pages also open on a phone"],
-      ["Network", "None for the local copy, since server and browser sit on one computer. Internet access only "
-       "for downloading datasets, reaching the GPU detector and the optional language model, and opening the "
-       "team copy"],
-      ["Coexistence", "Port 8050 belongs to the server. Batch steps start as many worker processes as "
-       "FYP_WORKERS says (4 by default), so other programs slow down while an audit runs"]],
-     [1.6, 4.9], {"split": True}),
+    ("p", "In the usual setup one computer runs everything. The browser on it talks to the Python server over "
+          "HTTP on 127.0.0.1, audit jobs run beside the server as separate processes, and all of them share the "
+          "local disk. The other nodes in {fig:deployment} sit outside, and each has a single job. A camera "
+          "feeds live audits, the dataset hosts are where downloads come from, the Groq API reads plain-English "
+          "questions, and a Colab GPU runs SAM3."),
+    ("p", "The team has a second copy of the same app on a small AWS server (EC2, in the Mumbai region), and all "
+          "four of us use it at once. Caddy puts it behind an HTTPS address and a shared password. Within "
+          "minutes of a verdict or an audit, a copy goes to a private Hugging Face dataset, so the work "
+          "survives even if the server dies."),
+    ("p", "On the server side the product needs Python 3.11 or later and the packages listed in "
+          "requirements.txt (Section 3.3). We develop and test on Windows 10 and 11, and the team copy runs on "
+          "Ubuntu Linux. Our reference machine is the team laptop, an Intel Core i5-8350U with 4 cores, 8 "
+          "threads, 8 GB of RAM and no GPU at all. Everything after perception runs on that CPU. SAM3 is the "
+          "exception: it is our most accurate detector, and it runs on a borrowed Google Colab GPU that sends "
+          "only the boxes back."),
+    ("p", "Leaving inD aside, the converted tracks and results of the six datasets take about 600 MB of disk. "
+          "The raw downloads come to around 18 GB, and we only need them again if a dataset has to be "
+          "converted a second time. On the client side any current desktop browser such as Chrome, Edge or "
+          "Firefox will do, with nothing to install, and the pages open on a phone as well. The local copy "
+          "needs no network, because server and browser are on one computer. The internet comes in only for "
+          "downloading datasets, reaching the GPU detector and the optional language model, and opening the "
+          "team copy. The server takes port 8050. Batch steps start as many worker processes as FYP_WORKERS "
+          "says (4 by default), so other programs slow down while an audit runs."),
 ]
 
 C["Design and Implementation Constraints"] = [
-    ("tbl", None, ["Constraint", "What it means for the design"],
-     [["Zero budget", "The project pays for nothing. It runs on the team laptop, the free tiers of Google "
-       "Colab, Groq and Hugging Face, and the AWS free-plan credit for the team copy"],
-      ["CPU-only reference hardware", "All of the reasoning has to run on a laptop CPU. Detection is the only "
-       "heavy neural step, and it may borrow a GPU"],
-      ["Offline, batch analysis", "The system audits recordings that already exist. Real-time alerts, running "
-       "inside cameras or on edge devices, and a link to live Safe City systems are out of scope [1]"],
-      ["Pretrained detectors", "Training a large detector from scratch is out of scope [1]. We use pretrained "
-       "models and tune them on our own labelled Pakistani frames (Section 2.1)"],
-      ["Licences", "inD is licensed for research and may not be passed on, so it stays on our machine and is "
-       "left out of any copy hosted for others. FLUID, pNEUMA, DhaTraX, Delhi NCR, Songdo and the QUEST "
-       "road-anomaly set are CC BY 4.0 and are shown with their credit. Ultralytics YOLO is AGPL-3.0 and SAM3 "
-       "comes with Meta's own licence, which matters for any commercial release (Section 6.2)"],
-      ["Privacy", "No face or number plate may reach any output, which is why road users are drawn from their "
-       "tracks"],
-      ["Physics", "Headings and sideways motion have to respect the turning limit of the kinematic bicycle "
-       "model, and in the margin search a changed road user keeps its recorded path"],
-      ["Technology", "Python does all the processing. The pages are plain HTML, CSS and JavaScript modules with "
-       "no build step, and files on disk take the place of a database server"],
-      ["Measurement limits", "A gap below what the sensor can resolve (0.2 m from a drone, 0.5 m from a pole "
-       "camera) is reported as too close to call"]],
-     [1.9, 4.6], {"split": True}),
+    ("b", [
+        "**Zero budget.** The project pays for nothing. It runs on the team laptop, the free tiers of Google "
+        "Colab, Groq and Hugging Face, and the AWS free-plan credit for the team copy.",
+        "**CPU-only reference hardware.** All of the reasoning has to run on a laptop CPU. Detection is the "
+        "only heavy neural step, and it may borrow a GPU.",
+        "**Offline, batch analysis.** The system audits recordings that already exist. Real-time alerts, "
+        "running inside cameras or on edge devices, and a link to live Safe City systems are out of scope [1].",
+        "**Pretrained detectors.** Training a large detector from scratch is out of scope [1]. We use "
+        "pretrained models and tune them on our own labelled Pakistani frames (Section 2.1).",
+        "**Licences.** inD is licensed for research and may not be passed on, so it stays on our machine and "
+        "is left out of any copy hosted for others. FLUID, pNEUMA, DhaTraX, Delhi NCR, Songdo and the QUEST "
+        "road-anomaly set are CC BY 4.0 and are shown with their credit. Ultralytics YOLO is AGPL-3.0 and SAM3 "
+        "comes with Meta's own licence, which matters for any commercial release (Section 6.2).",
+        "**Privacy.** No face or number plate may reach any output, which is why road users are drawn from "
+        "their tracks.",
+        "**Physics.** Headings and sideways motion have to respect the turning limit of the kinematic bicycle "
+        "model, and in the margin search a changed road user keeps its recorded path.",
+        "**Technology.** Python does all the processing. The pages are plain HTML, CSS and JavaScript modules "
+        "with no build step, and files on disk take the place of a database server.",
+        "**Measurement limits.** Some gaps are smaller than the sensor can resolve, about 0.2 m from a drone "
+        "and 0.5 m from a pole camera. Those are reported as too close to call.",
+    ]),
 ]
 
 C["User Documentation"] = [
-    ("p", "Guides that ship with the software, as Markdown files in the repository or pages in the app:"),
-    ("tbl", None, ["Guide", "Where", "What it covers"],
-     [["README", "README.md", "Installing, running an audit with one command, and every script listed in "
-       "pipeline order"],
-      ["Web app guide", "webapp/README.md", "Each page, and how the team copy is hosted"],
-      ["Filming guide", "docs/FILMING_GUIDE.md", "Good camera views, marking and measuring ground points, and "
-       "privacy rules for footage"],
-      ["Demo walkthrough", "docs/DEMO.md", "Roughly five minutes of walking through the results"],
-      ["In-app help", "Inside the app", "A Method page in plain words, a keyboard shortcut sheet, and API "
-       "documentation at /api/docs"],
-      ["Progress report", "PROGRESS_REPORT.md", "Each measured result together with the script that produced "
-       "it"]],
-     [1.45, 1.75, 3.3], {"split": True}),
+    ("p", "The software comes with six guides. Some are Markdown files in the repository and some are pages "
+          "inside the app. The README (README.md) covers installing, running an audit with one command, and "
+          "every script in pipeline order. The web app has its own guide in webapp/README.md, which goes "
+          "through each page and explains how the team copy is hosted. For people recording new footage there "
+          "is a filming guide, docs/FILMING_GUIDE.md, on good camera views, marking and measuring ground "
+          "points, and the privacy rules for footage. docs/DEMO.md is a walkthrough of the results that takes "
+          "roughly five minutes. Inside the app itself, the Method page explains the audit in plain words, a "
+          "sheet lists the keyboard shortcuts, and the API is documented at /api/docs. Finally, "
+          "PROGRESS_REPORT.md lists each measured result next to the script that produced it."),
 ]
 
 C["Assumptions and Dependencies"] = [
     ("sub", "Assumptions"),
-    ("tbl", None, ["ID", "Assumption"],
-     [["A1", "The camera neither moves nor zooms while recording (a pole camera or a hovering drone). Footage "
-       "shot off a screen is steadied first, like the Wah clip"],
-      ["A2", "The ground in view is flat enough for one homography to map it to metres"],
-      ["A3", "A raised camera sees the main road users clearly enough for a pretrained detector. Small, dark or "
-       "blurred road users are the ones it misses most"],
-      ["A4", "Where a site cannot be measured on foot, ground points may be placed from standard road markings "
-       "and checked against vehicles of known size (Section 2.1)"],
-      ["A5", "In a margin replay the other road user keeps its recorded motion. A margin therefore measures how "
-       "close an encounter came and does not predict what would have happened next"]],
-     [0.75, 5.75], {"split": True}),
+    ("item", [
+        ("A1", "The camera stays in one place and keeps the same zoom for the whole recording, as a pole camera "
+               "or a hovering drone does. Footage shot off a screen is steadied first, which is what we did "
+               "with the Wah clip."),
+        ("A2", "The ground in view is flat enough for one homography to map it to metres."),
+        ("A3", "A raised camera sees the main road users clearly enough for a pretrained detector. Small, dark "
+               "or blurred road users are the ones it misses most."),
+        ("A4", "Where a site cannot be measured on foot, ground points may be placed from standard road "
+               "markings and checked against vehicles of known size (Section 2.1)."),
+        ("A5", "In a margin replay the other road user keeps its recorded motion. A margin therefore measures "
+               "how close an encounter came and does not predict what would have happened next."),
+    ]),
     ("sub", "Dependencies"),
-    ("tbl", None, ["ID", "Dependency"],
-     [["D1", "The open datasets stay available from their hosts: FLUID [14] on Figshare; inD [15] through "
-       "levelXdata; pNEUMA [16], DhaTraX [17], Delhi NCR [18], Songdo [19] and the QUEST road-anomaly set [25] "
-       "on Zenodo"],
-      ["D2", "Ultralytics YOLO, the SAM3 and UVH-26 weights on Hugging Face, and the Python packages of Section "
-       "3.3 stay available"],
-      ["D3", "Groq's free API serves the optional language-model reader. The rule-based reader takes over when "
-       "it is down"],
-      ["D4", "Google Colab lends a GPU for SAM3; Kaggle is tried when Colab is busy, and a laptop detector takes "
-       "over when neither answers. The team copy depends on its AWS server and on Hugging Face for backups"]],
-     [0.75, 5.75], {"split": True}),
+    ("item", [
+        ("D1", "The open datasets stay available from their hosts: FLUID [14] on Figshare; inD [15] through "
+               "levelXdata; pNEUMA [16], DhaTraX [17], Delhi NCR [18], Songdo [19] and the QUEST road-anomaly "
+               "set [25] on Zenodo."),
+        ("D2", "Ultralytics YOLO, the SAM3 and UVH-26 weights on Hugging Face, and the Python packages of "
+               "Section 3.3 stay available."),
+        ("D3", "Groq's free API serves the optional language-model reader. The rule-based reader takes over "
+               "when it is down."),
+        ("D4", "Google Colab lends a GPU for SAM3; Kaggle is tried when Colab is busy, and a laptop detector "
+               "takes over when neither answers. The team copy depends on its AWS server and on Hugging Face "
+               "for backups."),
+    ]),
 ]
 
 C["User Interfaces"] = [
@@ -485,21 +461,15 @@ C["User Interfaces"] = [
         "Paper follows the same rules: each site's Latent Risk Report and replay page, its action sheet, and "
         "the one-page incident report.",
     ]),
-    ("p", "The main screens of release 1.0 are in Figures {fignum:ui_add} to {fignum:ui_review} (printed "
-          "in greyscale):"),
-    ("tbl", None, ["Figure", "Screen", "What it shows"],
-     [["{fignum:ui_add}", "Add footage", "The first step of the four-step wizard"],
-      ["{fignum:ui_overview}", "Overview", "Sites ranked by near misses per hour, and where each kind of user "
-       "should start"],
-      ["{fignum:ui_site}", "Site page", "Near misses and the risk map on the aerial photo, closest calls "
-       "alongside"],
-      ["{fignum:ui_event}", "Near-miss page", "The real event beside its smallest colliding change, with verdict "
-       "buttons"],
-      ["{fignum:ui_live}", "Control room", "Recorded Dhaka CCTV played back as if live, with an alert at each "
-       "near miss"],
-      ["{fignum:ui_whatif}", "Scene what-if", "One stretch run with and without a change, near misses compared"],
-      ["{fignum:ui_review}", "Hand review", "The review sheet with keyboard verdicts"]],
-     [0.75, 1.5, 4.25], {"split": True}),
+    ("p", "The main screens of release 1.0 are in Figures {fignum:ui_add} to {fignum:ui_review}, printed in "
+          "greyscale. {fig:ui_add} is the first step of the four-step Add footage wizard. The Overview "
+          "({fig:ui_overview}) ranks sites by near misses per hour and suggests where each kind of user should "
+          "start. On a site page ({fig:ui_site}) the near misses sit on the risk map over the aerial photo, with "
+          "the closest calls listed alongside. {fig:ui_event} is a near-miss page: the real event plays beside "
+          "its smallest colliding change, and the page carries the verdict buttons. The Control room "
+          "({fig:ui_live}) plays recorded Dhaka CCTV back as if it were live and raises an alert at each near "
+          "miss. {fig:ui_whatif} runs one stretch of traffic with and without a change and compares the near "
+          "misses, and {fig:ui_review} is the hand review sheet, where verdicts are given from the keyboard."),
     ("fig", SHOT("ui_add"), 6.0, "{fig:ui_add}: Add footage"),
     ("fig", SHOT("ui_overview"), 6.0, "{fig:ui_overview}: Overview"),
     ("fig", SHOT("ui_site"), 6.0, "{fig:ui_site}: Site page"),
@@ -510,17 +480,19 @@ C["User Interfaces"] = [
 ]
 
 C["Hardware Interfaces"] = [
-    ("tbl", None, ["Hardware", "How the system uses it"],
-     [["Cameras", "No direct link to camera hardware. Video reaches the system as files that OpenCV can read, "
-       "such as MP4, from any camera: a phone, a drone, a pole camera or a CCTV export. The filming guide asks "
-       "for 25 or 30 frames a second at 1080p, a camera 5 to 10 m up looking down at an angle, and a camera "
-       "that stays fixed for the whole recording"],
-      ["Live cameras", "A network stream (RTSP or HTTP) or a USB webcam, read frame by frame, recorded, and "
-       "audited in chunks of ten minutes unless told otherwise"],
-      ["GPU", "None needed on the computer that runs the audit. SAM3 runs on a GPU borrowed from Google Colab "
-       "or Kaggle, and the laptop detectors use a local CUDA GPU on their own when one is present"],
-      ["Printer", "Reports go to the printer straight from the browser"]],
-     [1.4, 5.1], {"split": True}),
+    ("b", [
+        "**Cameras.** The system does not talk to camera hardware directly. Video reaches it as files that "
+        "OpenCV can read, such as MP4, from any camera: a phone, a drone, a pole camera or a CCTV export. "
+        "The filming guide asks for 25 or 30 frames a second at 1080p, a camera 5 to 10 m up looking down "
+        "at an angle, and a camera that stays fixed for the whole recording.",
+        "**Live cameras.** Live input can be a network stream (RTSP or HTTP) or a USB webcam. Frames are read "
+        "one at a time and recorded, and each ten minutes of recording is audited as a chunk unless the user "
+        "picks another length.",
+        "**GPU.** None is needed on the computer that runs the audit. SAM3 runs on a GPU borrowed from "
+        "Google Colab or Kaggle, and the laptop detectors use a local CUDA GPU on their own when one is "
+        "present.",
+        "**Printer.** Reports go to the printer straight from the browser.",
+    ]),
 ]
 
 C["Software Interfaces"] = [
@@ -553,23 +525,25 @@ C["Software Interfaces"] = [
        "The single input to the engine"],
       ["Result files", "Project formats", "CSV and JSON results, HTML reports, PNG drawings, CSV exports",
        "Read by the app and by other tools"]],
-     [1.55, 1.15, 2.25, 1.55]),
+     [1.55, 1.15, 2.25, 1.55], {"split": True}),
 ]
 
 C["Communications Interfaces"] = [
-    ("tbl", None, ["Link", "Protocol and rules"],
-     [["Browser to server", "HTTP on 127.0.0.1 (port 8050 unless changed), which means only the same computer "
-       "can connect. Pages exchange JSON with the server's API, whose documentation is generated at /api/docs"],
-      ["Uploads", "A video is sent in pieces, so one of any length survives a slow or broken connection. Each "
-       "piece is written to the upload folder and the server joins them into one file"],
-      ["GPU detector", "The video goes to a Colab or Kaggle session over HTTPS, and the boxes come back in "
-       "batches as the run goes, so a session that ends early loses little"],
-      ["Language model", "HTTPS to the Groq API, only when a key is set, and only the question text is sent"],
-      ["Live camera", "RTSP or HTTP from the camera to the server, only when the user connects one"],
-      ["Team copy", "The four of us reach the copy on the AWS server over HTTPS, through Caddy and a shared "
-       "password. The server sends verdicts and new audits to a private Hugging Face dataset over HTTPS"],
-      ["E-mail and messaging", "None in release 1.0"]],
-     [1.6, 4.9], {"split": True}),
+    ("b", [
+        "**Browser to server:** HTTP on 127.0.0.1 (port 8050 unless changed), which means only the same "
+        "computer can connect. Pages exchange JSON with the server's API, and its documentation is generated "
+        "at /api/docs.",
+        "**Uploads:** a video is sent in pieces, so one of any length survives a slow or broken connection. "
+        "Each piece is written to the upload folder and the server joins them into one file.",
+        "**GPU detector:** the video goes to a Colab or Kaggle session over HTTPS, and the boxes come back "
+        "in batches as the run goes, so a session that ends early loses little.",
+        "**Language model:** HTTPS to the Groq API, only when a key is set, and only the question text is "
+        "sent.",
+        "**Live camera:** RTSP or HTTP from the camera to the server, only when the user connects one.",
+        "**Team copy:** the four of us reach the copy on the AWS server over HTTPS, through Caddy and a "
+        "shared password. The server sends verdicts and new audits to a private Hugging Face dataset over "
+        "HTTPS. Release 1.0 sends no e-mail and has no messaging.",
+    ]),
 ]
 
 # ------------------------------------------------------------------ section 4
@@ -903,19 +877,21 @@ C["Performance Requirements"] = [
     ("p", "The product audits recordings offline, so its performance requirements are about turnaround. Each "
           "target is followed by the value we measured in release 1.0, on the reference laptop or, for SAM3, "
           "on a free Colab T4 GPU."),
-    ("tbl", None, ["ID", "Requirement"],
-     [["PR-1", "SAM3 shall analyse at least one frame every 2 s (measured: 1.8 s a frame on the Wah clip). The "
-       "laptop detectors shall manage at least 2 frames a second with YOLO11n alone and at least 0.5 with the "
-       "South Asian merge (measured: about 7, and 0.8 to 2.2)"],
-      ["PR-2", "The margin search shall take at most 0.5 s per encounter on average (measured: 0.1 to 0.3 s)"],
-      ["PR-3", "After a change in the what-if lab, the replay shall update in under 1 s (measured: about 0.05 s)"],
-      ["PR-4", "Using the default laptop detector, a one-minute video shall appear as a new site within 10 "
-       "minutes of upload (measured: a 54-second video took 290 s)"],
-      ["PR-5", "Every page shall load in under 3 s, which the server manages by splitting the results into "
-       "small per-page files"],
-      ["PR-6", "Batch steps shall run on all processor cores (FYP_WORKERS sets the number of worker processes), "
-       "and after an interruption they shall carry on without repeating finished work"]],
-     [0.75, 5.75], {"split": True}),
+    ("item", [
+        ("PR-1", "SAM3 shall analyse at least one frame every 2 s (measured: 1.8 s a frame on the Wah clip). "
+                 "The laptop detectors shall manage at least 2 frames a second with YOLO11n alone and at least "
+                 "0.5 with the South Asian merge (measured: about 7, and 0.8 to 2.2)."),
+        ("PR-2", "The margin search shall take at most 0.5 s per encounter on average (measured: 0.1 to 0.3 s)."),
+        ("PR-3", "In the what-if lab the replay shall redraw in under 1 s after the user changes something "
+                 "(measured: about 0.05 s)."),
+        ("PR-4", "A one-minute video shall show up as a new site within 10 minutes of its upload when the "
+                 "default laptop detector is used (measured: 290 s for a 54-second video)."),
+        ("PR-5", "Every page shall load in under 3 s. The server makes that possible by cutting the results "
+                 "into small files, one set for each page."),
+        ("PR-6", "Batch steps shall use all the processor cores, with FYP_WORKERS setting how many worker "
+                 "processes start. A run that gets interrupted shall carry on from where it stopped and leave "
+                 "finished work alone."),
+    ]),
     ("p", "Why these numbers? A laptop and a free GPU are all the product may count on, and detection is the "
           "slow step: with SAM3, an hour of 30 frame-a-second video sampled every tenth frame needs about five "
           "hours of GPU time. The laptop detectors are faster but miss more road users. Real-time processing "
@@ -923,103 +899,106 @@ C["Performance Requirements"] = [
 ]
 
 C["Safety Requirements"] = [
-    ("tbl", None, ["ID", "Requirement"],
-     [["SR-1", "A near miss shall be presented as a measure of how close an encounter came. The product shall "
-       "not estimate crash numbers: when we tried extreme value theory on these data, it gave no usable "
-       "estimate"],
-      ["SR-2", "Results are for safety analysis only, and the Method page and every report shall state that "
-       "they must not be used for enforcement or to blame anyone [1]"],
-      ["SR-3", "Possible crashes (REQ-12.4) shall appear only as cases that a person needs to check"],
-      ["SR-4", "Each scene what-if shall display its uncertainty together with any contacts the model was "
-       "unable to avoid (REQ-7.6 and REQ-7.7)"],
-      ["SR-5", "Release 1.0 shall not send real-time alarms to road users or control rooms; the Control room "
-       "alerts are made from recorded footage"]],
-     [0.75, 5.75], {"split": True}),
+    ("item", [
+        ("SR-1", "A near miss shall be shown as a measure of how close an encounter came. The product shall "
+                 "not put a number on future crashes. We tried extreme value theory on these data for that, "
+                 "and it gave no usable estimate."),
+        ("SR-2", "Results are for safety analysis only. The Method page and every report shall say they must "
+                 "not be used for enforcement or to blame anyone [1]."),
+        ("SR-3", "A possible crash (REQ-12.4) shall only ever appear as a case for a person to check."),
+        ("SR-4", "Each scene what-if shall display its uncertainty together with any contacts the model was "
+                 "unable to avoid (REQ-7.6 and REQ-7.7)."),
+        ("SR-5", "Release 1.0 shall not send real-time alarms to road users or control rooms; the Control room "
+                 "alerts are made from recorded footage."),
+    ]),
 ]
 
 C["Security Requirements"] = [
-    ("tbl", None, ["ID", "Requirement"],
-     [["SE-1", "Road users shall be drawn from their tracks, which keeps every face and number plate in the "
-       "video out of the outputs. For each site, the one photograph shown shall be a background picture, "
-       "either an aerial photo or a single still from the camera"],
-      ["SE-2", "Once its tracks have been made, an uploaded video shall be deleted unless the user asked to "
-       "keep it. Deletion shall only ever happen inside the upload folder"],
-      ["SE-3", "By default the server shall accept connections only from the same computer (127.0.0.1)"],
-      ["SE-4", "Every file name in a request shall be checked against a strict pattern, so nothing outside the "
-       "results folders can be read"],
-      ["SE-5", "API keys and tokens (Groq, Hugging Face, Kaggle) shall be read from environment variables or "
-       "the tools' own login files, and shall never be written to the project, a log or a page"],
-      ["SE-6", "The team copy shall be reached only over HTTPS and behind a password. A copy open to anyone "
-       "shall run in public mode (REQ-10.9)"]],
-     [0.75, 5.75], {"split": True}),
+    ("item", [
+        ("SE-1", "No face or number plate from the video shall appear in any output, and road users are drawn "
+                 "from their tracks for that reason. For each site, the one photograph shown shall be a "
+                 "background picture, either an aerial photo or a single still from the camera."),
+        ("SE-2", "Once its tracks have been made, an uploaded video shall be deleted unless the user asked to "
+                 "keep it. Deletion shall only ever happen inside the upload folder."),
+        ("SE-3", "By default the server shall accept connections only from the same computer (127.0.0.1)."),
+        ("SE-4", "Every file name in a request shall be checked against a strict pattern, so nothing outside "
+                 "the results folders can be read."),
+        ("SE-5", "API keys and tokens (Groq, Hugging Face, Kaggle) shall be read from environment variables "
+                 "or the tools' own login files, and shall never be written to the project, a log or a page."),
+        ("SE-6", "The team copy shall be reached only over HTTPS and behind a password. A copy open to anyone "
+                 "shall run in public mode (REQ-10.9)."),
+    ]),
     ("p", "Release 1.0 has no user accounts. The team copy is shared by the four of us behind one password; a "
           "copy for several organisations would need sign-in and roles."),
 ]
 
 C["Software Quality Attributes"] = [
-    ("tbl", None, ["ID", "Attribute", "Requirement"],
-     [["QA-1", "Correctness", "Every measure shall be checked against answers known in advance and, where they "
-       "exist, against labels made by other people (Feature 4.12). Measured: on a hand-solved crossing the "
-       "timing margin equals the PET (0.40 s and 0.40 s); against FLUID's labels the TTC differs by a median of "
-       "0.09 s; in our hand review, 48 of 59 sampled near misses were judged real"],
-      ["QA-2", "Reproducibility", "Each number in the reports, the progress report and the paper shall be "
-       "produced by a script running on the stored results"],
-      ["QA-3", "Explainability", "It shall be possible to trace any near miss back to its evidence record: the "
-       "change, the contact moment and the contact checks"],
-      ["QA-4", "Robustness", "Finished work shall survive a power cut or a crash. Every batch step, run_all.bat "
-       "and the GPU detector pick up where they stopped"],
-      ["QA-5", "Portability", "The system shall run on Windows and Linux with Python 3.11 or newer, and make "
-       "full use of a stronger machine when FYP_WORKERS is raised"],
-      ["QA-6", "Usability", "A traffic engineer with no programming skill shall be able to audit a new video "
-       "through the Add footage wizard, without the command line"],
-      ["QA-7", "Maintainability", "All data shall enter through the common track format, so adding a dataset "
-       "only means writing one new converter"],
-      ["QA-8", "Testability", "Before a release, the known-answer tests and the 49 end-to-end browser checks of "
-       "the app shall pass"]],
-     [0.75, 1.4, 4.35], {"split": True}),
+    ("item", [
+        ("QA-1", "**Correctness.** Every measure shall be checked against answers known in advance and, where "
+                 "they exist, against labels made by other people (Feature 4.12). Measured: on a hand-solved "
+                 "crossing the timing margin equals the PET (0.40 s and 0.40 s); against FLUID's labels the "
+                 "TTC differs by a median of 0.09 s; in our hand review, 48 of 59 sampled near misses were "
+                 "judged real."),
+        ("QA-2", "**Reproducibility.** Each number in the reports, the progress report and the paper shall be "
+                 "produced by a script running on the stored results."),
+        ("QA-3", "**Explainability.** For any near miss, a user shall be able to open its evidence record and "
+                 "see the change, the contact moment and the contact checks behind it."),
+        ("QA-4", "**Robustness.** Finished work shall survive a power cut or a crash. Every batch step, "
+                 "run_all.bat and the GPU detector pick up where they stopped."),
+        ("QA-5", "**Portability.** The system shall run on Windows and Linux with Python 3.11 or newer, and "
+                 "make full use of a stronger machine when FYP_WORKERS is raised."),
+        ("QA-6", "**Usability.** A traffic engineer with no programming skill shall be able to audit a new "
+                 "video through the Add footage wizard, without the command line."),
+        ("QA-7", "**Maintainability.** All data shall enter through the common track format, so adding a "
+                 "dataset only means writing one new converter."),
+        ("QA-8", "**Testability.** Before a release, the known-answer tests and the 49 end-to-end browser "
+                 "checks of the app shall pass."),
+    ]),
 ]
 
 C["Business Rules"] = [
-    ("tbl", None, ["ID", "Rule"],
-     [["BR-1", "Only footage recorded with permission, or published under an open licence, may be audited"],
-      ["BR-2", "inD data never leaves the team's machine and is left out of every copy given to others. Any "
-       "page using a CC BY 4.0 dataset or clip shows its credit"],
-      ["BR-3", "Only project team reviewers give hand-review verdicts, and each verdict carries the reviewer's "
-       "name"],
-      ["BR-4", "In public mode, nobody can add footage or run what-ifs"],
-      ["BR-5", "We report results only as near misses and margins, without predicting crashes or blaming any "
-       "individual"],
-      ["BR-6", "The project uses free tools and services only"]],
-     [0.75, 5.75], {"split": True}),
+    ("item", [
+        ("BR-1", "Only footage recorded with permission, or published under an open licence, may be audited."),
+        ("BR-2", "inD data never leaves the team's machine and is left out of every copy given to others. Pages "
+                 "that show a CC BY 4.0 dataset or clip carry its credit."),
+        ("BR-3", "Only project team reviewers give hand-review verdicts, and each verdict carries the "
+                 "reviewer's name."),
+        ("BR-4", "A copy running in public mode shows its results to visitors, but nobody can add footage to it "
+                 "or run what-ifs on it."),
+        ("BR-5", "Results go out as near misses and margins only. We do not predict crashes from them, and we "
+                 "do not blame any individual."),
+        ("BR-6", "Every tool and service the project uses is free."),
+    ]),
 ]
 
 C["Other Requirements"] = [
     ("h2", "Data Requirements"),
-    ("tbl", None, ["Item", "Requirement"],
-     [["Stored data", "Common track files (.npz); conflicts, margins and sweeps (CSV and JSON); the small result "
-       "files the app reads (JSON); camera files (JSON), each with its ground points, its background picture, "
-       "and the place and licence of the footage; the boxes from the GPU detector (JSON lines); review verdicts "
-       "(CSV); and uploads while they are being processed"],
-      ["Volume", "About 600 MB of tracks and results for the six datasets without inD. Raw downloads of about "
-       "18 GB are kept only to convert a dataset again"],
-      ["Retention", "Tracks and results are kept, and an uploaded video is deleted after tracking (SE-2). Any "
-       "result can be produced again from the tracks"],
-      ["No database server", "Every step reads and writes files, so any step can be run again on its own"]],
-     [1.6, 4.9], {"split": True}),
+    ("b", [
+        "**Stored data:** common track files (.npz); conflicts, margins and sweeps (CSV and JSON); the small "
+        "result files the app reads (JSON); camera files (JSON), each with its ground points, its background "
+        "picture, and the place and licence of the footage; the boxes from the GPU detector (JSON lines); "
+        "review verdicts (CSV); and uploads while they are being processed.",
+        "**Volume:** about 600 MB of tracks and results for the six datasets without inD. Raw downloads of "
+        "about 18 GB are kept only to convert a dataset again.",
+        "**Retention:** tracks and results are kept, and an uploaded video is deleted after tracking (SE-2). "
+        "Any result can be produced again from the tracks.",
+        "**No database server:** every step reads and writes files, so any step can be run again on its own.",
+    ]),
     ("h2", "Legal and Ethical Requirements"),
-    ("tbl", None, ["Topic", "Requirement"],
-     [["Dataset licences", "FLUID, pNEUMA, DhaTraX, Delhi NCR, Songdo and the QUEST road-anomaly set are CC BY "
-       "4.0 and are credited wherever they are shown. inD is for non-commercial research and may not be passed "
-       "on. The UVH-26 models are Apache-2.0"],
-      ["Software licences", "Ultralytics YOLO is AGPL-3.0, and the SAM3 weights come under Meta's own licence. A "
-       "commercial release would need an Ultralytics enterprise licence, or detectors under permissive "
-       "licences, and a check of the SAM3 terms"],
-      ["Footage", "Used only with permission or under an open licence (BR-1); the people in it are never "
-       "identified (SE-1)"],
-      ["Use of results", "Meant for safety analysis, and never to be used for enforcement or to blame someone "
-       "(SR-2)"],
-      ["Honest reporting", "Every known limit is stated, both in the reports and in Section 2.7 here"]],
-     [1.6, 4.9], {"split": True}),
+    ("b", [
+        "**Dataset licences:** FLUID, pNEUMA, DhaTraX, Delhi NCR, Songdo and the QUEST road-anomaly set are "
+        "CC BY 4.0 and are credited wherever they are shown. inD is for non-commercial research and may not "
+        "be passed on. The UVH-26 models are Apache-2.0.",
+        "**Software licences:** Ultralytics YOLO is AGPL-3.0, and the SAM3 weights come under Meta's own "
+        "licence. A commercial release would need an Ultralytics enterprise licence, or detectors under "
+        "permissive licences, and a check of the SAM3 terms.",
+        "**Footage:** footage is used only with permission or under an open licence (BR-1), and the people in "
+        "it are never identified (SE-1).",
+        "**Use of results:** the results serve safety analysis. Using them for enforcement, or to blame "
+        "someone, is ruled out (SR-2).",
+        "**Honest reporting:** we write down every limit we know of, in the reports and in Section 2.7 of this "
+        "document.",
+    ]),
     ("h2", "Requirement Gathering Methodology"),
     ("p", "We used seven methods (Table 5), and two of them shaped this SRS more than the rest. First, data: "
           "we measured six real datasets before writing code that relied on them, which is how problems like "
@@ -1050,19 +1029,8 @@ C["Other Requirements"] = [
        "after braking alone failed in lane-less traffic)"],
       ["Known-answer cases", "Hand-solved examples written before the code, such as a crossing whose margin "
        "must equal its PET", "REQ-12.1; QA-1"]],
-     [1.45, 2.75, 2.3]),
+     [1.45, 2.75, 2.3], {"split": True}),
     ("h2", "Requirement-to-Design Mapping"),
-    ("p", "{fig:components} breaks the design into software components and the interfaces between them. A "
-          "provided interface (a ball) plugs into the socket of the component that needs it:"),
-    ("tbl", None, ["Component", "Uses, or what it does"],
-     [["Web pages", "Use the REST API"],
-      ["REST API", "Uses the job manager and the engine adapter"],
-      ["Engine adapter", "Uses the plain-English reader"],
-      ["Plain-English reader", "Uses the outside chat API"],
-      ["Job manager", "Starts the audit pipeline as a process of its own"],
-      ["Perception", "Asks the GPU detector for boxes"],
-      ["Results builder", "Turns what the pipeline writes into the files the pages read"]],
-     [2.0, 4.5], {"split": True}),
     ("p", "Table 6 traces each group of requirements to its business objective, its component and modules, and "
           "the check that verifies it."),
     ("tbl", "Table 6: Requirement-to-design mapping",
@@ -1099,8 +1067,14 @@ C["Other Requirements"] = [
       ["BR-1 to BR-6", "All", "server.py (public mode), deploy/ (the team copy), dataset credits on the pages",
        "Code review; public-mode check"],
       ["Research paper", "BO-8", "paper/ (outside this SRS)", "Supervisor review"]],
-     [1.35, 0.95, 2.6, 1.6]),
-    ("dfig", "components", "{fig:components}: Component diagram"),
+     [1.35, 0.95, 2.6, 1.6], {"split": True}),
+    ("dfig", "components", "{fig:components}: Component diagram", 0.77),
+    ("p", "The software components and the interfaces between them are drawn in {fig:components}. Each "
+          "provided interface (a ball) plugs into the socket of the component that needs it: the web pages use "
+          "the REST API, the API uses the job manager and the engine adapter, the engine adapter uses the "
+          "plain-English reader, and the reader uses the outside chat API. The job manager starts the audit "
+          "pipeline as a process of its own, perception asks the GPU detector for boxes, and the results "
+          "builder turns what the pipeline writes into the files the pages read."),
 ]
 
 C["Appendix A: Glossary"] = [
@@ -1181,57 +1155,38 @@ C["Appendix B: Analysis Models"] = [
           "engineers and researchers. Insurers and investigators look up an encounter and print its incident "
           "report, and plant safety officers add footage from their own camera. Near misses are judged by hand "
           "by the project team reviewer, while the administrator runs batch audits and keeps the team copy "
-          "running. The table after the diagram gives every link."),
+          "running. The diagram also has three secondary actors, which the system calls on: the camera, the GPU "
+          "notebook and the language model. Three dashed arrows join use cases to each other. Marking ground "
+          "points extends Add footage, asking a what-if in plain English extends Inspect a near miss in the "
+          "what-if lab, and Add footage always includes Run an audit."),
     ("dfig", "usecases", "{fig:usecases}: Use case diagram"),
-    ("tbl", None, ["Actor or relation", "Use cases"],
-     [["Traffic engineer or Safe City operator", "Mark ground points; add footage or tracks; run an audit; view "
-       "sites ranked by risk; read a site's risk map and action sheet; watch the control room; ask a what-if in "
-       "plain English; inspect a near miss in the what-if lab; run a scene what-if; find, filter, compare and "
-       "export near misses; print an incident report"],
-      ["Road safety researcher", "View sites ranked by risk; read a site's risk map and action sheet; ask a "
-       "what-if in plain English; inspect a near miss in the what-if lab; run a scene what-if; find, filter, "
-       "compare and export near misses; check labelled conflicts and possible crashes"],
-      ["Insurer or investigator", "Find an encounter; print its incident report"],
-      ["Plant safety officer", "Add footage or tracks; read a site's risk map and action sheet"],
-      ["Project team reviewer", "Review near misses by hand; inspect a near miss in the what-if lab"],
-      ["Administrator", "Run batch audits and the team copy"],
-      ["Camera or footage source (secondary)", "Add footage or tracks"],
-      ["GPU notebook, Colab SAM3 (secondary)", "Run an audit"],
-      ["Language model service, Groq (secondary)", "Ask a what-if in plain English"],
-      ["«extend»", "Mark ground points extends Add footage; Ask a what-if in plain English extends Inspect a near "
-       "miss in the what-if lab"],
-      ["«include»", "Add footage always includes Run an audit"]],
-     [2.3, 4.2], {"split": True}),
     ("sub", "B.2  Data flow"),
     ("p", "{fig:dataflow} traces a single recording through the system. Read the top row from left to right, "
-          "then the bottom row from right to left:"),
-    ("tbl", None, ["Stage", "What happens"],
-     [["Footage in", "A pole camera, a drone, a live stream, or a ready-made track file"],
-      ["Perception (neural)", "Detects and tracks every road user and maps it to the ground in metres"],
-      ["Kinematic state", "Position, speed, heading and size in every frame; no pixels from here on"],
-      ["A change", "Proposed by the system itself (the perturbation search), or read from a plain-English what-if "
-       "by a language model"],
-      ["Counterfactual world", "One road user replayed with the change, the other as recorded"],
-      ["Contact check", "Footprint rectangles checked in continuous time; every decision is logged"],
-      ["Margin search", "Shrinks the change and runs it again until it stops causing contact. What survives is "
-       "the smallest change that would have caused a collision"],
-      ["Results", "The ranked risk report, the replay, and the evidence trail"]],
-     [1.9, 4.6], {"split": True}),
+          "then the bottom row from right to left. Footage comes in from a pole camera, a drone or a live "
+          "stream, or a ready-made track file comes in instead. Perception, the neural step, detects and tracks "
+          "every road user and maps it onto the ground in metres. From the kinematic state onward the system "
+          "holds only position, speed, heading and size for each frame, and no pixels. A change is then "
+          "proposed, either by the system itself in the perturbation search or by a language model reading a "
+          "plain-English what-if. In the counterfactual world one road user is replayed with that change while "
+          "the other moves as recorded. The contact check tests the footprint rectangles in continuous time "
+          "and logs every decision. The margin search keeps shrinking the change and running it again until it "
+          "no longer causes contact, and what survives is the smallest change that would have caused a "
+          "collision. At the end come the ranked risk report, the replay and the evidence trail."),
     ("dfig", "dataflow", "{fig:dataflow}: Data flow from footage to results"),
     ("sub", "B.3  Classes"),
     ("p", "{fig:classes} is the class diagram of the main parts of the code. Python modules that hold functions "
           "rather than objects are drawn as classes with the «module» keyword. The web application's "
           "classes are at the top and the engine's are below them, and the data they pass to each other, such "
           "as a job, a scenario, a recording, a road user's motion and its path, are classes of their own. The "
-          "two neural classes are shaded grey. Its rows, from the top:"),
-    ("tbl", None, ["Row", "Classes, left to right (file)"],
-     [["1", "REST API (server.py); Job queue (jobs.py); Job (jobs/<id>.json)"],
-      ["2", "Engine adapter (engine.py); Job runner (run_job.py); Scenario (scenario.py)"],
-      ["3", "Plain-English reader (whatif.py, neural); Audit pipeline (audit.py); World model (world.py)"],
-      ["4", "Motion and Margin search (margin.py); Path (world.py)"],
-      ["5", "Perception (perception.py, neural); Conflict scan (scan_conflicts.py); Recording (tracks.py)"]],
-     [0.6, 5.9], {"split": True}),
+          "two neural classes are shaded grey."),
     ("dfig", "classes", "{fig:classes}: Class diagram", 0.93),
+    ("p", "Read from the top, the first row holds the REST API (server.py), the job queue (jobs.py) and a "
+          "Job, stored as jobs/<id>.json. The second has the engine adapter (engine.py), the job runner "
+          "(run_job.py) and Scenario (scenario.py). The third is the plain-English reader (whatif.py), the "
+          "audit pipeline (audit.py) and the world model (world.py). Motion and the margin search (both in "
+          "margin.py) and Path (world.py) make up the fourth, and the bottom row is perception (perception.py), the "
+          "conflict scan (scan_conflicts.py) and Recording (tracks.py). The reader and perception are the two "
+          "grey ones."),
     ("sub", "B.4  Data model"),
     ("p", "{fig:er} is the data model as an entity-relationship diagram with crow's-foot ends. A site has "
           "recordings, and a camera calibration serves the recordings filmed through it. A recording has "
@@ -1248,7 +1203,7 @@ C["Appendix B: Analysis Models"] = [
           "brackets is true, alt picks one of its parts, and par runs its parts together."),
     ("p", "{fig:seq_audit} is a traffic engineer adding footage, from the first POST /api/uploads to the new "
           "site in the ranked list."),
-    ("dfig", "seq_audit", "{fig:seq_audit}: Sequence diagram: adding footage and running an audit"),
+    ("dfig", "seq_audit", "{fig:seq_audit}: Sequence diagram: adding footage and running an audit", 0.88),
     ("p", "{fig:seq_ask} is an analyst asking a what-if in plain English through POST /api/ask."),
     ("dfig", "seq_ask", "{fig:seq_ask}: Sequence diagram: asking a what-if in plain English"),
     ("p", "{fig:seq_review} is the shared hand review, from GET /api/handreview to POST /api/handreview/write."),
@@ -1557,11 +1512,9 @@ class Writer:
 
 
 def features(w):
-    w.p("The functional requirements are grouped by system feature, in three groups. {fig:dataflow} in "
-        "Appendix B shows the data flow through them.").paragraph_format.keep_with_next = True
-    w.table(None, ["Features", "Group"],
-            [["4.1 to 4.4", "Prepare the data"], ["4.5 to 4.8", "The reasoning engine"],
-             ["4.9 to 4.12", "What the user sees, and how the results are checked"]], [1.6, 4.9], split=True)
+    w.p("Section 4 is organised by system feature. The first four features (4.1 to 4.4) get the data "
+        "ready, 4.5 to 4.8 make up the reasoning engine, and the last four cover what the user sees and how the "
+        "results are checked. {fig:dataflow} in Appendix B shows how data flows through them.")
     for n, f in enumerate(FEATURES, 1):
         w.p(f["name"], "Heading 2")
         w.p("4.%d.1\tDescription and Priority" % n, "level 4").paragraph_format.keep_with_next = True
