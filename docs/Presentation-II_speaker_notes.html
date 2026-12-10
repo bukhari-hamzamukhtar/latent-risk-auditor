@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Presentation II: speaker notes</title>
+<style>
+body{font-family:Calibri,Segoe UI,Arial,sans-serif;background:#fff;color:#1d1d1f;max-width:860px;margin:32px auto;padding:0 18px;line-height:1.5;font-size:16px}
+h1{color:#6E1423;font-size:26px;margin:0 0 4px}
+.sub{color:#666;margin:0 0 26px}
+h2{font-size:17px;color:#6E1423;margin:26px 0 8px;border-bottom:1px solid #eadfe1;padding-bottom:3px}
+h2 span{color:#888;font-weight:normal;font-size:14px;margin-left:6px}
+.g,.b{border-radius:8px;padding:10px 14px;margin:8px 0}
+.g{background:#eef8ef;border-left:5px solid #2e8b47}
+.b{background:#eef4fc;border-left:5px solid #2f6fbf}
+.b p{margin:4px 0}.b p strong{color:#1f4f8f}
+.g p{margin:4px 0}
+.key{font-size:14px;color:#555;margin-bottom:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 4px 0 10px}
+@media print{body{margin:0}h2{break-after:avoid}.g,.b{break-inside:avoid}}
+</style></head><body>
+<h1>Presentation II: speaker notes</h1>
+<p class="sub">PID 52, Latent Risk Auditor</p>
+<div class="key"><i style="background:#2e8b47"></i>What to say <i style="background:#2f6fbf"></i>Why and how, for questions</div>
+
+<h2>Title <span>slide 1</span></h2>
+<div class="g"><p>Good morning. We are PID 52, and our project is the Latent Risk Auditor. Today is Presentation II, the specification and design. We will recap the idea, show how we gathered requirements, walk through the architecture and UML, the models we tested, the screens we prototyped, the requirements, and how the work is split. At the end we answer the two points the panel raised last time.</p></div>
+
+<h2>Introduction: what we are building <span>1/20</span></h2>
+<div class="g"><p>Pakistan already has thousands of Safe City cameras. Lahore alone has more than 8,000. But road safety work still starts from crash records, so someone has to get hurt before a junction gets attention.</p>
+<p>Near misses happen far more often and are already on camera. Our product replays each close encounter with one small change, like one driver a little later or braking a little later, and finds the smallest change that would have caused a crash. We call that number the risk margin. A small margin means a dangerous spot. We have 60 hours of real traffic video from 28 sites in 6 countries to build and test it.</p></div>
+<div class="b"><p><strong>Why near misses and not crashes?</strong> Crash records come late, miss many deaths, and need a crash to happen first. Near misses are common, so a site can be judged in days of footage instead of years of records.</p>
+<p><strong>Why "smallest change"?</strong> It turns a vague "that was close" into one number with a unit (seconds), which can be compared across sites and checked by hand.</p></div>
+
+<h2>Requirement gathering methodology <span>2/20</span></h2>
+<div class="g"><p>We used several methods, and each one added something to the SRS. We read crash records and Safe City reports. We met our supervisors regularly and used the panel's comments. We studied what TTC and PET can and cannot show. Two methods mattered most. First, we collected every dataset and tested it before relying on it, which caught problems early, like a dataset whose clock froze. Second, we prototyped every screen while testing, and when a screen showed a requirement was wrong, we changed the requirement.</p></div>
+<div class="b"><p><strong>Why test data before writing requirements?</strong> A requirement built on a broken dataset is wasted work. Testing first gave us data quality checks as real requirements.</p>
+<p><strong>Why prototype so early?</strong> Users like traffic engineers cannot review a requirements table, but they can react to a screen. Prototypes find wrong requirements cheaply, before code is written.</p>
+<p><strong>Where is it written?</strong> SRS Table 5 maps each method to the requirements it shaped.</p></div>
+
+<h2>Proposed software architecture <span>3/20</span></h2>
+<div class="g"><p>We read it top to bottom, in five layers. Users work in an ordinary web browser, with no command line. The pages ask a Python server on the same computer, and a job queue runs long audits one at a time. The core engine does the reasoning with rules a person can read: the conflict scan, the margin search, the what-if sweep and the world model. Perception turns video into road users measured in metres. Storage is plain files on disk. A request goes down the layers and the answer comes back up.</p></div>
+<div class="b"><p><strong>What does "neurosymbolic" mean here?</strong> The grey boxes are learned from data: the detector and the optional language model. Everything else is readable rules. Learned parts only see; rules decide. So every result can be traced back to the frames it came from.</p>
+<p><strong>Why a job queue?</strong> An audit takes minutes. Running it as a separate process keeps the page responsive and stops two heavy jobs from fighting over one laptop.</p>
+<p><strong>Why plain files and no database?</strong> One user on one computer does not need a database server. Files are simpler to back up, inspect and move, and free.</p></div>
+
+<h2>Use case diagram <span>4/20</span></h2>
+<div class="g"><p>Our main user is the traffic engineer or Safe City operator, with no programming background. They add footage, run audits, read the risk map, ask what-ifs and print reports. A researcher uses the same analysis and also checks our results against conflicts others labelled. A plant safety officer only adds footage and reads the risk map. An insurer looks up one near miss and prints its report. A team reviewer judges near misses by hand. An administrator runs batches. The camera, the GPU notebook and the language model are outside systems. The dashed arrows: include means two tasks always happen together, extend means an optional extra step.</p></div>
+<div class="b"><p><strong>Why is the engineer the main user?</strong> They are the people who can change a junction: signals, markings, speed limits. Designing for a non-programmer also forces every task into the browser.</p>
+<p><strong>Why is adding footage "include" run audit?</strong> Footage is useless until it is audited, so the system always starts the audit. Ground points and plain-English questions are optional, so they are "extend".</p></div>
+
+<h2>Class diagram <span>5/20</span></h2>
+<div class="g"><p>Each Python module is drawn as a class, with its data in the middle and its functions at the bottom. The top part is the web server, the job queue and the jobs it holds. The middle is the engine: the audit pipeline, the margin search, the world model and the plain-English reader. The bottom is perception, which creates the tracks of a recording that every other part reads.</p></div>
+<div class="b"><p><strong>Hollow vs filled diamond?</strong> Hollow (aggregation): the queue holds jobs, but a job can exist on its own as a file. Filled (composition): a world is made of paths, one per road user, and the paths do not exist without the world.</p>
+<p><strong>Why do all parts read one recording?</strong> One shared track format means a new dataset needs only a converter, and the engine never changes.</p></div>
+
+<h2>Sequence diagram: adding footage <span>6/20</span></h2>
+<div class="g"><p>Time runs top to bottom. The engineer picks a video and the browser uploads it in pieces. They mark four points on the road, and the server maps pixels to metres and shows the error. Starting the audit creates a job, and the queue runs it as its own process. The audit runs perception, the conflict scan, the margin search and the what-if sweep, then deletes the video. Meanwhile the page asks for progress every few seconds, and when the job ends the new site appears.</p></div>
+<div class="b"><p><strong>Why upload in pieces?</strong> A slow or broken connection loses one piece, not the whole file.</p>
+<p><strong>Why four ground points?</strong> Four points on a flat road are the minimum to fit a homography, the mapping from pixels to metres. Showing the error lets the user redo a bad mark.</p>
+<p><strong>Why delete the video?</strong> Privacy. Once we have tracks, the video is not needed, and no face or plate is kept.</p></div>
+
+<h2>Deployment diagram <span>7/20</span></h2>
+<div class="g"><p>Everything fits on one ordinary laptop: the browser, the Python server and the audit jobs, with files on the local disk. The language model is optional, and only the typed question is sent to it. The slow step, detection, can run on a free Colab GPU, and only the boxes come back. For the team, there is one shared copy on a small AWS server behind HTTPS and a password.</p></div>
+<div class="b"><p><strong>Why one laptop?</strong> A Safe City office or a student team cannot assume servers. Local by default also keeps footage private.</p>
+<p><strong>Why free tools only?</strong> It is a business rule in our scope: zero budget, so anyone can run it without paying.</p></div>
+
+<h2>Proposed AI/ML models <span>8/20</span></h2>
+<div class="g"><p>We tested each part on its own before choosing it. For detection we started with YOLO, then tried SAM3 on the same hand-labelled Pakistani frames. SAM3 found 77% of vehicles against 60%, so it is our main detector, and YOLO stays as the fast laptop option. ByteTrack and the ground mapping were tested on two Pakistani CCTV clips. The Kalman smoother cut speed error from 3.12 to 0.45 metres per second. The car-following and bicycle models are standard models from the literature. The language model only reads the question; the physics gives the answer.</p></div>
+<div class="b"><p><strong>Why SAM3 over a model we train?</strong> We trained one. It learned its training videos and fell to 56% on new ones, because every camera is different. SAM3 needs no training and held 77%.</p>
+<p><strong>Why standard physics models?</strong> They are published and checked, so we do not have to prove a new model of driving.</p>
+<p><strong>Why not let the language model decide?</strong> It can sound right and be wrong. The physics is checkable, so it gives every answer.</p></div>
+
+<h2>UI: the near-miss page <span>9/20</span></h2>
+<div class="g"><p>This is where the idea becomes visible. On the left, what happened, replayed from the tracks. On the right, the same moment with the smallest change that collides, here the motorcycle braking 0.07 seconds later. The panel shows the numbers with units, and a reviewer gives a verdict with one key: real, tracking error, or unsure. Faces and plates never appear, because road users are drawn from their tracks.</p></div>
+<div class="b"><p><strong>Why show both worlds side by side?</strong> A non-expert understands "this, and this with one tiny change" faster than any number.</p>
+<p><strong>Why a reviewer verdict?</strong> Tracking can fail. Hand review keeps tracking errors out of the results and gives us labelled data to measure accuracy.</p></div>
+
+<h2>UI: other main screens <span>10/20</span></h2>
+<div class="g"><p>Six more screens from the prototype: add footage with a four-step wizard, the overview with sites ranked by risk, the site risk map on the aerial photo, the control room that replays CCTV with alerts, the scene what-if with two worlds, and the hand review with keyboard verdicts.</p></div>
+<div class="b"><p><strong>Why a wizard?</strong> Our main user has no programming background, so each step is one screen with one decision.</p>
+<p><strong>Why rank sites?</strong> A city has limited money. The ranking says where to act first.</p></div>
+
+<h2>Requirement specification: 12 features <span>11/20</span></h2>
+<div class="g"><p>The product is specified as 12 features, broken into 81 smaller "the system shall" requirements, each one testable. The line under each card says how many. High or Medium is the priority. The core feature is number 5, the risk margin search: it calls an encounter a near miss when a timing change of about half a second or less would have made the two road users touch.</p></div>
+<div class="b"><p><strong>How were High and Medium decided?</strong> By dependency on the core result. A feature is High if the product cannot turn footage into a ranked near-miss report without it: data intake, perception, kinematic state, conflict scan, margin search, what-if sweep, reports and the web app. A feature is Medium if it adds depth or trust, but the core report still works without it: the world model what-if, the plain-English what-if, hand review and evaluation against possible crashes.</p>
+<p><strong>Why that approach?</strong> It follows the order the work must be built in. If time runs short, cutting a Medium feature still leaves a working product, while cutting a High one breaks the chain. It is the same idea as MoSCoW and IEEE 830 ranking by necessity.</p>
+<p><strong>Why no Low priority?</strong> Low-value ideas were already removed when the scope was set, so nothing in the SRS is optional to the vision.</p>
+<p><strong>Why half a second?</strong> It is about the size of a human reaction slip. A crash that one reaction slip could cause is a real risk.</p></div>
+
+<h2>Non-functional requirements <span>12/20</span></h2>
+<div class="g"><p>Two examples per category. Performance: the margin search takes at most half a second per encounter, and a one-minute video becomes a new site within 10 minutes. Safety: a near miss is shown as how close it came, and results are never for blame or enforcement. Security: no face or plate in any output, and uploaded video is deleted after tracking. Quality: hand-solved test cases must give the expected answer.</p></div>
+<div class="b"><p><strong>Where do the targets come from?</strong> Our component tests. Detection is the slowest step, so the rest must be fast enough to fit on one laptop.</p>
+<p><strong>Why "never for blame"?</strong> A margin measures closeness, and it cannot say who was at fault. Using it for fines would be misuse.</p></div>
+
+<h2>Requirement-to-design mapping <span>13/20</span></h2>
+<div class="g"><p>Each row reads: the feature, the scope objective it serves, the part of the design that meets it, and the test that proves it. For example, feature 5, the margin search, serves objectives 3 and 4, is built in the margin search component, and is checked by test cases whose answers we worked out by hand.</p></div>
+<div class="b"><p><strong>Why map like this?</strong> It proves nothing is built without a reason and nothing promised is left unbuilt. The full table is SRS Table 6.</p>
+<p><strong>Why hand-solved tests?</strong> For a counterfactual there is no ground truth on video. A case we can solve on paper is the only answer we know for sure.</p></div>
+
+<h2>Task breakdown and allocation <span>14/20</span></h2>
+<div class="g"><p>We did not give each person one module. Every module has two to four people: one leads, one or two work on it, and the rest review. Hashir leads perception, Saim leads data and evaluation, Moosa leads the web app, and Hamza leads the risk margin and world model and supports every module. Then the board: this is our real GitHub project board. Done has 11 tasks, exactly what this presentation shows. Eight are in progress, spread over all four of us, and nine are next.</p></div>
+<div class="b"><p><strong>Why shared modules?</strong> With one person per module, the other three wait for that part. Shared modules let all four work in parallel, and everyone understands the whole system.</p>
+<p><strong>Why is Hamza on every module?</strong> The margin search reads tracks from perception, and the web app and evaluation read its results, so the core connects to everything.</p>
+<p><strong>How is progress tracked?</strong> GitHub Projects, with each task's owner, module and status. The link is on the slide and in the references.</p></div>
+
+<h2>Conclusion <span>15/20</span></h2>
+<div class="g"><p>A neurosymbolic auditor for Pakistan's Safe City cameras: it turns existing footage into a ranked list of near misses, each with the smallest change that would have made it a crash. The data is collected, each component has been tested on its own, and the product is specified and designed, with a prototype of every page. Thank you, we are happy to take questions.</p></div>
+
+<h2>Component diagram <span>16/20</span></h2>
+<div class="g"><p>These are the software components and the interfaces between them. A ball is an interface a component offers, and a socket is the component that uses it. The pages use the REST API, the API uses the job manager and the engine adapter, and the audit pipeline runs the steps in order. The GPU detector and the language model sit outside.</p></div>
+<div class="b"><p><strong>Why interfaces?</strong> Any part can be swapped, for example YOLO for SAM3, without touching the rest.</p></div>
+
+<h2>Process: auditing new footage <span>17/20</span></h2>
+<div class="g"><p>Three lanes: the user, the web app and the audit job. The user uploads a video or a track file and marks ground points. The audit job finds road users, scans for close encounters and searches for the smallest change that collides. The page then shows the new site's risk map and action sheet.</p></div>
+
+<h2>Data model (ER diagram) <span>18/20</span></h2>
+<div class="g"><p>A site has recordings, and a camera calibration serves the recordings filmed through it. Each encounter joins two road users and has at most one margin result. A margin result has many what-if results and at most one review verdict. Everything is stored as files, with no database server.</p></div>
+<div class="b"><p><strong>Why at most one margin per encounter?</strong> The margin is the single smallest change, so there is exactly one answer per pair. The many what-ifs are the other changes we tried.</p></div>
+
+<h2>Panel review 1: is the scope justified? <span>19/20</span></h2>
+<div class="g"><p>Last time the panel said our scope was not well justified. Each boundary now has a reason, and every one is in the SRS. The detector decision is measured: our own fine-tuned model fell to 56% on videos it had not seen, and SAM3 held 77%. Real-time alerting and training a large detector are out of scope because of budget and hardware, and that is in our scope document.</p></div>
+<div class="b"><p><strong>Why not real time?</strong> Live alerting needs dedicated GPUs at every site and a direct camera feed. Auditing recorded footage gives the same planning value on one laptop.</p></div>
+
+<h2>Panel review 2: Pakistani data <span>20/20</span></h2>
+<div class="g"><p>The panel asked for Pakistani data, and we collected it. We hand-labelled 807 vehicles from 64 Pakistani videos and used them to test the detectors: SAM3 found 77% on videos it never saw, against 56% for our fine-tuned YOLO. On two CCTV clips, Lahore and Wah Cantt, ByteTrack tracked 257 road users, and the ground mapping was accurate to about 0.2 metres, using road markings as the ruler. The Wah clip was filmed off a screen, so we steadied every frame first. For traffic like ours at larger scale, we also have 35 hours of Dhaka CCTV and 5.7 hours of Delhi roads.</p></div>
+<div class="b"><p><strong>Why not film our own junction?</strong> Public Pakistani CCTV already covers real junctions, and it is the same kind of footage a Safe City office would give us.</p>
+<p><strong>Why Dhaka and Delhi?</strong> Mixed traffic with rickshaws and motorcycles behaves like Pakistani traffic, and long recordings exist there.</p></div>
+
+<h2>Backup: questions you may get</h2>
+<div class="b"><p><strong>Don't TTC and PET already do this?</strong> TTC assumes nobody reacts, so it flags many pairs no realistic change can make collide. PET agrees with our margin on crossings (rank correlation 0.92 to 0.98). The braking case, one road user braking a little later, is something neither expresses. Together they still miss only about 5% of our near misses, so do not claim large numbers they miss.</p>
+<p><strong>Why didn't you train your own detector?</strong> We did. It learned its training videos and fell to 56% on new ones; 30 videos per half is too few for that many different cameras. SAM3 needs no training and held 77%.</p>
+<p><strong>How does a plain-English what-if work?</strong> The question goes to the language model, or to a rule-based reader if no key is set, and becomes a formal change. The engine rebuilds the changed path and checks contact. The reply shows both worlds and how the sentence was read.</p>
+<p><strong>Assumptions and limits?</strong> SRS Section 2.7 (A1 to A5) and the constraints in Section 2.5.</p></div>
+</body></html>

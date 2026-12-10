@@ -33,8 +33,8 @@ first fit of the car-following physics per road-user type and per city.
 of video at 28 sites, 26,607 near misses. That is 3,338 in FLUID's 305 minutes, 7,451 in fourteen
 Athens drone flights (203 minutes), 9,984 in all 35 Dhaka hours, 633 in 9.8 hours at four
 Aachen junctions, 4,567 in 5.7 hours on six Delhi roads and 634 in one hour at two Songdo
-intersections. On the four datasets of the paper the margin agrees with PET on crossings (rank
-correlation 0.92 to 0.97), it is far stricter than TTC (most pairs TTC flags cannot be made to
+intersections. On all six datasets the margin agrees with PET on crossings (rank
+correlation 0.92 to 0.98), it is far stricter than TTC (most pairs TTC flags cannot be made to
 touch by any small change), and 4% of its near misses are flagged by neither standard measure,
 87% of those road users who braked just in time. It also agrees with conflicts labelled by other
 people: on inD our TTC is within 0.2 s of theirs for 98% of their pairs, and on Songdo, once the
@@ -171,7 +171,7 @@ whose boxes already overlap in the scan. It takes 0.1 to 0.3 s per pair on this 
 | involve a motorcycle, moped or bicycle | 70% | 46% | 45% |
 | involve a three-wheeler | 2% | 0% | 50% |
 | involve a pedestrian | 6% | 0% | 0% |
-| crossings: timing margin vs PET (rank correlation, pairs) | 0.96 (3,378) | 0.89 (167) | 0.97 (658) |
+| crossings: timing margin vs PET (rank correlation, pairs) | 0.96 (3,325) | 0.92 (454) | 0.97 (658) |
 | pairs with TTC at most 2 s | 12,114 | 4,974 | 20,410 |
 | ... that no change up to 3 s makes touch | 59% | 48% | 30% |
 | ... that are near misses | 16% | 30% | 35% |
@@ -185,8 +185,8 @@ What this shows:
 
 1. **It agrees with the standard measures where it should.** On crossings, where PET is
    well defined, the timing margin and PET rank encounters in much the same way (rank
-   correlation 0.96 over 3,378 FLUID crossings, 0.97 over 658 in Dhaka, and 0.89 over the 167
-   in Athens; the margin is about 0.91 of PET). Of FLUID's own labelled conflicts, 76% are
+   correlation 0.96 over 3,325 FLUID crossings, 0.97 over 658 in Dhaka, and 0.92 over the 454
+   in Athens; 0.92 to 0.98 across all six datasets; the margin is about 0.91 of PET). Of FLUID's own labelled conflicts, 76% are
    within a 1 s timing change of a collision (median 0.58 s).
 2. **It is far more selective than TTC.** 12,114 FLUID pairs have a TTC of 2 s or less, yet
    59% of them cannot be made to touch by any change of up to 3 s in timing or braking (48% in
